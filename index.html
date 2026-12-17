@@ -2026,6 +2026,13 @@ button.p-dot{width:26px;height:26px;margin:9px -4px 0}
 .wk-ok{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:16px 0}.wk-ok svg{width:30px;height:30px;color:#1F9D55}.wk-ok span{color:var(--muted);font-size:14px}
 .gi-dots{display:flex;gap:6px;margin-bottom:14px}.gi-dots i{flex:1;height:4px;border-radius:2px;background:var(--edge)}.gi-dots i.on{background:var(--text)}.gi-q{font-size:21px;margin:0 0 6px}.gi-ms{border:1px solid var(--edge);border-radius:12px;padding:10px 12px;margin:0 0 8px}.gi-ms small{display:block;font-size:11.5px;color:var(--muted)}.gi-ms b{font-size:15px}.gi-ms ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}.gi-ms em{font-style:normal;color:var(--muted);font-size:12px}
 .gi-start{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid var(--text);border-radius:14px;padding:12px 14px;margin:0 0 14px;background:none;color:var(--text)}.gi-start>span{flex:1}.gi-start b{display:block;font-size:15px}.gi-start small{font-size:12.5px;color:var(--muted)}.gi-start svg{width:20px;height:20px;flex-shrink:0}
+.lb-chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}.lb-chips::-webkit-scrollbar{display:none}.lb-chips .chip{flex:none;white-space:nowrap}
+.lb-add{display:flex;gap:8px;align-items:center;margin-top:10px}.lb-add .inp{flex:1;min-width:0}
+.lb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.lb-grid button{position:relative;padding:0;border:0;background:var(--surface);border-radius:14px;overflow:hidden;aspect-ratio:1}.lb-grid img{width:100%;height:100%;object-fit:cover;display:block}.lb-grid small{position:absolute;left:6px;bottom:6px;font-size:11px;color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:8px}
+.lb-cmp{float:right;border:0;background:none;color:var(--accent);font:inherit;font-size:12px;text-transform:none;letter-spacing:0}
+.lb-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.lb-pair img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;display:block}.lb-pair small{font-size:12px;color:var(--muted)}
+.lb-mo{font-size:12px;font-weight:600;color:var(--muted);padding:12px 4px 4px}.lb-row .v-t{white-space:normal}
+.lb-full{position:fixed;inset:0;z-index:450;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}.lb-full img{max-width:100%;max-height:78vh;border-radius:12px;object-fit:contain}.lb-cap{display:flex;gap:8px;align-items:center;margin-top:14px;color:#fff;font-size:14px;width:100%;max-width:520px}.lb-cap span{flex:1}
 /*V3END*/
 
 </style>
@@ -3662,7 +3669,7 @@ const VIEWS={
     '<div class="looks" role="group" aria-label="Look">'+LOOKS.map(l=>{const c=dark?l.k:l.l;return '<button class="look'+(st.look===l.id?' on':'')+'" data-act="look" data-arg="'+l.id+'" aria-pressed="'+(st.look===l.id)+'"><span class="lk" style="background:linear-gradient(135deg,'+c[0]+' 55%,'+c[1]+' 55%)"></span><b>'+l.n+'</b><small>'+l.d+'</small></button>'}).join('')+'</div>'+
     (st.look==='classic'?'<div class="sws" role="group" aria-label="Accent colour">'+ACCENTS.map(a=>'<button class="sw'+(st.accent===a.id?' on':'')+'" style="background:'+(dark?a.d:a.l)+'" data-act="accent" data-arg="'+a.id+'" aria-label="'+a.n+' accent" aria-pressed="'+(st.accent===a.id)+'"></button>').join('')+'</div>':'')+
     '<div class="srow">'+ic('chat')+'<b>Companion</b><div class="seg" role="group" aria-label="Companion">'+[['on','Show'],['off','Hide']].map(([v,n])=>'<button data-act="companion" data-arg="'+v+'" class="'+((st.companion===true)===(v==='on')?'on':'')+'" aria-pressed="'+((st.companion===true)===(v==='on'))+'">'+n+'</button>').join('')+'</div></div>'+
-    '<div class="srow">'+ic('list')+'<b>Home layout</b><div class="seg" role="group" aria-label="Home layout">'+[['calm','Calm'],['journey','Journey'],['overview','Overview']].map(([v,n])=>'<button data-act="layout" data-arg="'+v+'" class="'+(st.layout===v?'on':'')+'" aria-pressed="'+(st.layout===v)+'">'+n+'</button>').join('')+'</div></div>'+
+    (S.settings.v3?'':'<div class="srow">'+ic('list')+'<b>Home layout</b><div class="seg" role="group" aria-label="Home layout">'+[['calm','Calm'],['journey','Journey'],['overview','Overview']].map(([v,n])=>'<button data-act="layout" data-arg="'+v+'" class="'+(st.layout===v?'on':'')+'" aria-pressed="'+(st.layout===v)+'">'+n+'</button>').join('')+'</div></div>')+
     srow('help','Help &amp; support','','help')+
     srow('info','About Everstep','','about')+
   '</div></div>';
@@ -5549,6 +5556,7 @@ Object.assign(SH,{
   if(b){
     const xw=/^x\d$/.test(hf.freq||'');h+='<div class="sect">How often</div><div class="row wrap">'+['daily','weekdays','days'].map(k=>'<button class="chip'+(hf.freq===k?' on':'')+'" data-act="hfSet" data-arg="freq|'+k+'" aria-pressed="'+(hf.freq===k)+'">'+FREQ[k]+'</button>').join('')+'<label class="chip xwsel'+(xw?' on':'')+'"><select aria-label="Times a week" data-ch="hfFreq"><option value="">Times a week</option>'+['x1','x2','x3','x4','x5','x6'].map(k=>'<option value="'+k+'"'+(hf.freq===k?' selected':'')+'>'+FREQ[k]+'</option>').join('')+'</select></label></div>';
     if(hf.freq==='days'){const sel=hf.days&&hf.days.length?hf.days:[0,1,2,3,4];h+='<div class="row wrap" style="margin-top:8px">'+DAYS.map((n,i)=>'<button class="chip'+(sel.includes(i)?' on':'')+'" data-act="hfDay" data-arg="'+i+'" aria-pressed="'+sel.includes(i)+'">'+n+'</button>').join('')+'</div>'}
+    h+='<div class="sect">Times a day</div><div class="row" style="gap:8px"><input class="inp" type="number" min="1" max="50" inputmode="numeric" style="max-width:90px" data-ch="hf" data-arg="target" value="'+esc(hf.type==='count'&&hf.target?hf.target:1)+'" aria-label="Times a day"><input class="inp" maxlength="20" data-ch="hf" data-arg="unit" value="'+esc(hf.type==='count'?hf.unit||'':'')+'" placeholder="times, glasses, pages…" aria-label="Counted in"></div><p class="note" style="margin:6px 2px 0">More than 1 gives the habit a + button, for example water 8 glasses or exercise 3 times.</p>';
     h+='<div class="sect">Time of day · shows on your calendar</div><div class="seg" role="group" aria-label="Time of day">'+Object.keys(TOD).map(k=>'<button data-act="hfSet" data-arg="tod|'+k+'" class="'+(hf.tod===k?'on':'')+'" aria-pressed="'+(hf.tod===k)+'">'+TOD[k][0]+'</button>').join('')+'</div>'+fld('time','Exact time (optional)','','time');
     h+='<details class="hmore2"'+(hf.cue||hf.small||hf.reward?' open':'')+'><summary>More: cue, small version, reward</summary>'+fld('cue','Cue: after I…','close my laptop for the day')+fld('small','Smallest version, for bad days','Touch my toes once')+fld('reward','Reward','A cup of tea')+'</details>';
   }else h+=fld('instead','What you will do instead','Read two pages of my book')+'<details class="hmore2"'+(hf.trig||hf.ifthen||hf.time?' open':'')+'><summary>More: triggers, if-then plan, risky time</summary>'+fld('trig','What triggers it? Separate with commas',"Can't sleep, bored, notifications")+fld('ifthen','If-then plan','If I want my phone in bed, then I read')+fld('time','Risky time (shows on your calendar)','','time')+'</details>';
@@ -5646,6 +5654,7 @@ Object.assign(A,{
     const b=hf.kind!=='break',tm=hm(hf.time),c=s=>String(s||'').trim().slice(0,120);
     const d={kind:b?'build':'break',title:cap(t),time:tm==null?'':fmtT(tm),goalId:hf.goalId||''};
     if(b)Object.assign(d,{cue:c(hf.cue).replace(/^after i\s+/i,''),small:c(hf.small),reward:c(hf.reward),freq:FREQ[hf.freq]?hf.freq:'daily',days:hf.freq==='days'?(hf.days&&hf.days.length?hf.days:[0,1,2,3,4]):[],tod:TOD[hf.tod]?hf.tod:'morning'});
+    if(b){const n=Math.max(1,Math.min(50,parseInt(hf.target,10)||1));if(n>1)Object.assign(d,{type:'count',target:n,unit:c(hf.unit).slice(0,20)||'times'});else if(hf.type==='count')Object.assign(d,{type:'',target:0})}
     else{const tr=String(hf.trig||'').split(',').map(x=>cap(x.trim())).filter(Boolean).slice(0,8);Object.assign(d,{triggers:tr,instead:c(hf.instead),ifthen:c(hf.ifthen)||(tr[0]&&c(hf.instead)?'If '+lowerFirst(tr[0])+', then I '+lowerFirst(c(hf.instead))+'.':'')})}
     const x=hf.id?C.editHabit(hf.id,d):C.addHabit(d);hf=null;closeSheet();curHabit=x.id;go('habit');toast(d.kind==='build'?'Habit saved. Start small.':'Habit saved. Day one starts now.',true)},
   habitDel(id){const st=!!(habitById(id)||{}).step;C.delHabit(id);curHabit=null;go(st?'steps':'habits');toast(st?'Step deleted':'Habit deleted',true)},
@@ -5764,7 +5773,7 @@ function lookTests(){
      S.goals=keep;S.habits=keepH;goalsView=null;}
     {const A_=(st,min)=>({id:uid(),title:'x',min,state:st,doneMin:0}),mk=ms=>({status:'active',ms,measure:null});
      const g5=mk([{done:true,actions:[A_('done',5)]},{done:false,actions:[A_('done',90),A_('done',5),A_('todo',5),A_('todo',5)]},{done:false,actions:[A_('todo',5)]},{done:false,actions:[]},{done:false,actions:[]}]);
-     const p5=progress(g5);t('progress counts steps, not minutes: 3 of 6 steps done plus 2 milestones still to plan is 38%',p5.pct===38&&/3 of 6 steps done/.test(p5.basis));
+     const p5=progress(g5);t('progress counts steps, not minutes: 3 of 6 steps done plus 2 milestones still to plan is 30%',p5.pct===30&&/3 of 6 steps done/.test(p5.basis));
      t('a long step no longer skews the percentage',progress(mk([{done:false,actions:[A_('done',240),A_('todo',5),A_('todo',5),A_('todo',5)]}])).pct===25);
      const gm=mk([{done:false,actions:[A_('todo',5)]}]);gm.measure={name:'Saved',unit:'USD',start:0,target:1000,entries:[{value:250}]};
      t('a measured result is shown next to step progress, never mixed into it',progress(gm).pct===0&&progress(gm).result.pct===25&&/250 USD of 1000 USD/.test(progress(gm).result.text));
@@ -5778,7 +5787,7 @@ function lookTests(){
      [1,2,3].forEach(k=>S.hlog.push({id:uid(),habitId:hr.id,date:addDays(td_,-k),type:'done'}));
      t('repeating steps report how well they were kept so far',progress(gp).kept&&progress(gp).kept.d===3&&progress(gp).kept.p===6&&progress(gp).kept.rate===50);
      const pr=progress(gp);t('repeating steps count planned days up to today, not months ahead',pr.pT===8&&pr.pD===4&&pr.pct===50&&/4 of 8 steps done so far/.test(pr.basis)&&pr.reps===1);
-     S.breaks=[{from:addDays(td_,-5),until:addDays(td_,-4)}];const pb=progress(gp);t('break days are not planned, so a break never counts as failing',pb.pT===6&&pb.pD===4&&pb.pct===67);S.breaks=[];
+     S.breaks=[{from:addDays(td_,-5),until:addDays(td_,-4)}];const pb=progress(gp);t('break days are not planned, so a break never counts as failing',pb.pT===6&&pb.pD===4&&pb.pct===63);S.breaks=[];
      S.hlog.push({id:uid(),habitId:hr.id,date:addDays(td_,-5),type:'rest'});t('a rest day is not planned either',progress(gp).pT===7);S.hlog=S.hlog.filter(l=>l.type!=='rest');
      gp.by=null;const pn=progress(gp);t('with no deadline repeats count only up to today, and it says so',pn.pT===2+6&&/so far/.test(pn.basis));gp.by=addDays(td_,4);
      t('weekend and selected-day rhythms schedule the right days',isSched({freq:'weekends'},'2026-11-21')&&!isSched({freq:'weekends'},'2026-11-23')&&isSched({freq:'days',days:[0,2]},'2026-11-23')&&!isSched({freq:'days',days:[0,2]},'2026-11-24')&&isSched({freq:'days',days:[0,2]},'2026-11-25')&&perWeek({freq:'x2'})===2&&perWeek({freq:'daily'})===null);
@@ -7122,7 +7131,8 @@ C.reopenMilestone=(gid,mid)=>{const r=_reo(gid,mid);if(r){const g=goalById(gid),
 
 C.habitPause=id=>cmd(()=>{const h=habitById(id);if(!h)return;if(hPaused(h,today()))delete h.paused;else h.paused={from:today(),until:null};return !!h.paused});
 C.moveDeadlines=n=>cmd(()=>{let k=0;for(const g of activeGoals())if(g.by){g.by=addDays(g.by,n);hist(g,'Deadline moved '+n+' days after a break.');k++}return k});
-C.hInc=id=>cmd(()=>{const h=habitById(id);if(!h)return;const d=today();h.amt=h.amt||{};h.amt[d]=(h.amt[d]||0)+(+h.inc||1);
+C.hDec=id=>cmd(()=>{const h=habitById(id);if(!h)return;const d=today();h.amt=h.amt||{};h.amt[d]=Math.max(0,(h.amt[d]||0)-1);if(h.target&&h.amt[d]<+h.target)S.hlog=S.hlog.filter(x=>!(x.habitId===id&&x.date===d&&x.type==='done'));return h.amt[d]});
+C.hInc=id=>cmd(()=>{const h=habitById(id);if(!h)return;const d=today();h.amt=h.amt||{};if(h.target&&(h.amt[d]||0)>=+h.target)return h.amt[d];h.amt[d]=Math.min((h.amt[d]||0)+(+h.inc||1),+h.target||1e9);
   if(h.target&&h.amt[d]>=+h.target&&!hOk(h,d))S.hlog.push({id:uid(),habitId:id,date:d,type:'done',time:fmtT(now().getHours()*60+now().getMinutes())});return h.amt[d]});
 
 /* ---------- built-in habits: tap to add, edit later ---------- */
@@ -7177,7 +7187,7 @@ function habitRow(h,opt){
   else if(paused)left='<span class="v-tile n">'+ic('clock')+'</span>';
   else left='<button class="v-chk'+(m==='done'?' on':m==='small'||m==='rest'?' sm':'')+'" data-act="hDone" data-arg="'+h.id+'" aria-pressed="'+!!m+'" aria-label="'+(m?'Unmark ':'Mark done: ')+esc(h.title)+'">'+ic('check')+'</button>';
   let right=vChev();
-  if(hCount(h)&&!paused&&h.kind!=='break')right='<span class="v-cnt"><b>'+hAmt(h)+'/'+h.target+'</b><button class="v-iconbtn'+(hOk(h,td)?'':' a')+'" data-act="hInc" data-arg="'+h.id+'" aria-label="Add one">'+ic('plus')+'</button></span>';
+  if(hCount(h)&&!paused&&h.kind!=='break')right='<span class="v-cnt"><b>'+hAmt(h)+'/'+h.target+'</b>'+(hAmt(h)>=+h.target?'<button class="v-iconbtn" data-act="hDec" data-arg="'+h.id+'" aria-label="Take one back">'+ic('minus')+'</button>':'<button class="v-iconbtn a" data-act="hInc" data-arg="'+h.id+'" aria-label="Add one">'+ic('plus')+'</button>')+'</span>';
   return '<div class="v-row">'+left+'<button class="v-tx" data-act="habitOpen" data-arg="'+h.id+'"><span class="v-t'+(m==='done'&&opt!=='list'?' dn':'')+'">'+esc(h.title)+'</span><span class="v-s">'+habitSub(h)+'</span></button>'+right+'</div>';
 }
 function goalStepRow(r){
@@ -7396,7 +7406,8 @@ Object.assign(A,{
   v3LibAdd(id){const x=HABIT_LIB.find(y=>y.id===id);if(!x||hasLib(x))return;
     const d={kind:x.kind,title:x.title,lib:x.id,freq:x.freq||'daily',tod:x.tod||'morning'};if(x.type)d.type=x.type;if(x.target){d.target=x.target;d.unit=x.unit;d.inc=1}
     C.addHabit(d);refresh();toast('Added '+x.title,true)},
-  hInc(id){C.hInc(id);refresh()},
+  hInc(id){const h=habitById(id),n=C.hInc(id);refresh();if(h&&h.target&&n>=+h.target)toast('Done for today · '+n+' of '+h.target+' '+(h.unit||''),true)},
+  hDec(id){C.hDec(id);refresh()},
   habitUnarchive(id){C.editHabit(id,{archived:false});refresh();toast('Habit is back',true)},
   habitPause(id){const r=C.habitPause(id);refresh();toast(r?'Habit paused. The streak is frozen.':'Habit resumed',true)},
   trashRestore(id){const ok=C.trashRestore(id);refresh();toast(ok?'Restored':'Could not restore: its goal is gone')},
@@ -7404,7 +7415,7 @@ Object.assign(A,{
   v3Wb(){S.settings.v3wb=S.pauseEnd;save();refresh()},
   v3GsHide(){S.settings.v3gsHide=1;save();refresh()},
   v3Dis(k){S.settings.v3dis=Object.assign({},S.settings.v3dis,{[k]:today()});save();refresh()},
-  v3Name(){askText('Your name','How should Everstep greet you?',S.profile&&S.profile.name||'',v=>{S.profile=Object.assign({},S.profile,{name:String(v||'').trim().slice(0,40)});save();refresh()})}
+  v3Name(){askText('Your name','How should Everstep greet you?',S.profile&&S.profile.name||'','Save').then(v=>{if(v==null)return;S.profile=Object.assign({},S.profile,{name:String(v||'').trim().slice(0,40)});save();refresh();toast(S.profile.name?'Hi, '+S.profile.name:'Name removed')})}
 });
 const _theme=A.theme,_accent=A.accent;
 A.theme=t=>{_theme(t);renderView()};
@@ -8018,7 +8029,7 @@ const _gSyncSA=A.gcalSync;
 A.gcalSync=async function(q){if(!p24Mcp){if(q!==true){if(standalone())openSheet('gcid');else toast('Google Calendar is not connected here yet.')}return}if(q===true&&p24Mcp.google&&!p24Mcp.hasToken())return;await _gSyncSA.apply(this,arguments);if(q!==true&&P24.gcal.err)toast(P24.gcal.err)};
 SH.gcid=()=>['Google Calendar','<p class="sub" style="margin:0 0 10px">Connect your Google Calendar so your events show in Everstep, and your steps can be added to Google.</p>'+(gCid()?(S.settings.gcalAt?'<p class="note">'+ic('check')+' Connected. Last synced '+new Date(S.settings.gcalAt).toLocaleString('en',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'.</p><button class="btn pri block" data-act="gcidGo">Sync now</button>':'<p class="note">Tap Connect, choose your Google account and allow calendar access. If Google says the app is not verified, tap Advanced, then Go to Everstep.</p><button class="btn pri block" data-act="gcidGo">Connect Google Calendar</button>'):'<label class="field"><span>Google Client ID</span><input class="inp" id="gcidIn" placeholder="…apps.googleusercontent.com" value="'+esc(S.settings.gClientId||'')+'"></label><button class="btn pri block" data-act="gcidSave">Save</button><p class="note" style="margin-top:8px">Ask the person who set up this app for it.</p>')+(S.settings.gLinked?'<button class="btn block" style="margin-top:8px" data-act="gcidOff">Disconnect</button>':'')];
 A.gcidSave=()=>{const v=($('#gcidIn')||{}).value||'';if(!/\.apps\.googleusercontent\.com$/.test(v.trim()))return toast('That does not look like a Client ID');S.settings.gClientId=v.trim();save();gClient=null;gOn();renderSheet()};
-A.gcidGo=async()=>{closeSheet();gOn();await A.gcalSync();refresh()};
+A.gcidGo=async()=>{const b=document.querySelector('[data-act=gcidGo]');if(b){b.disabled=true;b.textContent='Syncing…'}gOn();await A.gcalSync();if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}refresh()};
 A.gcidOff=()=>{try{if(gTok&&window.google)google.accounts.oauth2.revoke(gTok,()=>{})}catch(e){}gTok=null;S.settings.gLinked=false;cmd(()=>{S.blocks=S.blocks.filter(b=>b.src!=='gcal');S.settings.gcalAt=null});closeSheet();refresh();toast('Disconnected')};
 /* tick a day you forgot: yesterday or the day before */
 A.pastTick=arg=>{const p=String(arg).split('|'),d=p[0],k=p[1],id=p.slice(2).join('|'),td=today();if(!(d<td&&d>=addDays(td,-2)))return;
@@ -8028,6 +8039,33 @@ A.pastTick=arg=>{const p=String(arg).split('|'),d=p[0],k=p[1],id=p.slice(2).join
     else if(k==='step'){if(S.log.some(l=>l.type==='done'&&l.actionId===id&&l.date===d)){C.reopen(id);msg='Back on your list'}else{const r=C.markDone(id);msg=r?'Done for '+lab:''}}}
   finally{logDay=null}
   refresh();if(msg)toast(msg,true)};
+
+/* v4.7: one layout only, fairer goal percent, tidy library, minus button */
+IC.minus='<path d="M5 12h14"/>';
+if(S.settings.layout!=='clean'){S.settings.layout='clean';save()}
+A.layout=()=>{};
+{const _prog=progress;progress=function(g){const p=_prog(g);if(!g||g.status==='done'||!g.ms||!g.ms.length)return p;
+  let sum=0;for(const m of g.ms){if(m.done){sum+=1;continue}let n=0,d=0;for(const a of m.actions){if(a.state==='skipped')continue;n++;if(a.state==='done')d++}if(n)sum+=d/n}
+  let units=g.ms.length;const reps=repeatSteps(g);if(reps.length){let rp=0,rd=0;for(const h of reps){const u=repUnits(h,g,today());rp+=u.p;rd+=u.d}if(rp){units++;sum+=rd/rp}}
+  p.pct=Math.min(99,Math.round(sum/units*100));return p}}
+SH.library=function(){
+  const gs=S.goals.filter(g=>S.library.some(x=>x.goalId===g.id));
+  if(libFilter!=='all'&&!gs.some(g=>g.id===libFilter))libFilter='all';
+  const items=S.library.filter(x=>libFilter==='all'||x.goalId===libFilter).slice().reverse();
+  const photos=items.filter(x=>x.photoId),notes=items.filter(x=>!x.photoId);
+  let h='<div class="lb-chips">'+[['all','All'],...gs.map(g=>[g.id,g.title])].map(([k,l])=>'<button class="chip'+(libFilter===k?' on':'')+'" data-act="libFilter" data-arg="'+k+'">'+esc(l)+'</button>').join('')+'</div>';
+  h+='<div class="lb-add"><input class="inp" id="libNote" placeholder="Write a note or a result" aria-label="Add a note"><button class="v-iconbtn a" data-act="libAdd" aria-label="Add note">'+ic('plus')+'</button><button class="v-iconbtn" data-act="libPhoto" aria-label="Add photo">'+ic('library')+'</button></div>';
+  if(!items.length)return ['Library',h+'<p class="v-note" style="padding:18px 4px">Notes, results, milestones and photos collect here as you go.</p>'];
+  if(photos.length){h+='<div class="v-lab" style="margin:18px 4px 8px">Photos · '+photos.length+(photos.length>1?'<button class="lb-cmp" data-act="libCompare">'+(libCompare?'Hide comparison':'Compare first and latest')+'</button>':'')+'</div>';
+    if(libCompare&&photos.length>1){const a=photos[photos.length-1],b=photos[0];h+='<div class="lb-pair"><div><img data-photo="'+a.photoId+'" alt="First photo"><small>'+fmtDate(a.date)+'</small></div><div><img data-photo="'+b.photoId+'" alt="Latest photo"><small>'+fmtDate(b.date)+'</small></div></div>'}
+    h+='<div class="lb-grid">'+photos.map(x=>'<button data-act="libView" data-arg="'+x.id+'" aria-label="Open photo from '+fmtDate(x.date)+'"><img data-photo="'+x.photoId+'" alt=""><small>'+fmtDate(x.date).replace(/,? \d{4}$/,'')+'</small></button>').join('')+'</div>'}
+  if(notes.length){let last='';h+='<div class="v-lab" style="margin:18px 4px 8px">Notes and milestones · '+notes.length+'</div><div class="v-card">';
+    for(const x of notes){const mo=new Date(x.date+'T12:00').toLocaleDateString('en',{month:'long',year:'numeric'});if(mo!==last){h+='<div class="lb-mo">'+mo+'</div>';last=mo}
+      const g=x.goalId&&goalById(x.goalId);h+='<div class="v-row lb-row"><span class="v-tile'+(x.type==='milestone'?'':' n')+'">'+ic(x.type==='milestone'?'star':'checkin')+'</span><div class="v-tx"><span class="v-t">'+esc(x.text)+'</span><span class="v-s">'+fmtDate(x.date)+(g&&libFilter==='all'?' · '+esc(g.title):'')+'</span></div><button class="v-iconbtn" data-act="libDel" data-arg="'+x.id+'" aria-label="Remove">'+ic('trash')+'</button></div>'}
+    h+='</div>'}
+  return ['Library',h]};
+A.libView=id=>{const x=S.library.find(l=>l.id===id);if(!x)return;const w=document.createElement('div');w.className='lb-full';w.innerHTML='<img data-photo="'+x.photoId+'" alt=""><div class="lb-cap"><span>'+fmtDate(x.date)+(x.text&&x.text!=='Photo'?' · '+esc(x.text):'')+'</span><button class="btn sm" data-k="del">Delete</button><button class="btn sm pri" data-k="x">Close</button></div>';
+  w.addEventListener('click',e=>{const k=e.target.closest('[data-k]');if(k&&k.dataset.k==='del'){w.remove();A.libDel(id);return}if(!e.target.closest('img')||k)w.remove()});document.body.appendChild(w);fillPhotos()};
 /* draw once more now that every v3 part is in place */
 if(typeof route!=='undefined'&&route){try{renderView();renderNav()}catch(e){console.error(e)}}
 
@@ -8138,7 +8176,8 @@ runTests=function(){const lay=S.settings.layout;S.settings.layout='calm';let a;t
 </script>
 <script>
 /* stand-alone app: work offline, and ask the phone to keep the data */
-if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{setInterval(()=>r.update().catch(()=>{}),3600000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{}));
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||document.getElementById('esUpd'))return;const b=document.createElement('button');b.id='esUpd';b.textContent='A new version of Everstep is ready · Tap to update';b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:500;padding:14px 16px;border:0;border-radius:14px;background:#1E2433;color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)';b.onclick=()=>location.reload();document.body.appendChild(b)})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 </script>
 </body>

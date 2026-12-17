@@ -6999,7 +6999,7 @@ document.addEventListener('click',e=>{const m=e.target.closest&&e.target.closest
   if(p24DictOn){p24Dict.stop().catch(()=>{});return}
   p24Dict.start().catch(er=>{if(er&&er.code==='not_granted')toast('Microphone not allowed. You can type instead.');else if(!(er&&er.code==='dismissed'))toast('Dictation could not start. You can type instead.')})},true);
 /* Google Calendar: read the next two weeks and block that time, so plans fit around it */
-let p24Mcp=null;cuse('mcp').then(m=>{p24Mcp=m;P24.gcal.on=!!m;if(m&&route==='calendar')renderView()});
+let p24Mcp=null;cuse('mcp').then(m=>{p24Mcp=m||p24Mcp;P24.gcal.on=!!p24Mcp;if(m&&route==='calendar')renderView()});
 function gcalRowHTML(){let g;try{g=P24.gcal}catch(e){return ''}if(!g.on)return '';
   const n=S.blocks.filter(b=>b.src==='gcal').length,t=g.busy?'Syncing…':g.err?g.err:S.settings.gcalAt?n+(n===1?' event':' events')+' from Google Calendar · '+new Date(S.settings.gcalAt).toLocaleTimeString('en',{hour:'numeric',minute:'2-digit'}):'Bring in your Google Calendar so steps fit around it';
   return '<div class="gcrow"><span>'+esc(t)+'</span><button type="button" class="btn sm" data-act="gcalSync"'+(g.busy?' disabled':'')+'>'+(S.settings.gcalAt?'Sync':'Connect')+'</button></div>'}
@@ -7374,7 +7374,7 @@ VIEWS.settings=function(){
   h+='<div class="v-card">'+vLab('Coach and AI')+vRowBtn('open','settings',vTile('spark'),'AI and Coach','Model, keys and how Coach talks')+vRowBtn('gcalSync',null,vTile('calCheck'),'Google Calendar','Show your events in the planner')+'</div>';
   const t=st.theme||'system';
   h+='<div class="v-card">'+vLab('Look')+'<div class="v-styles">'+VSTYLES.map(v=>'<button class="'+((S.settings.vstyle||'teal')===v[0]?'on':'')+'" data-act="vstyle" data-arg="'+v[0]+'" aria-pressed="'+((S.settings.vstyle||'teal')===v[0])+'"><span style="background:'+v[2]+'"><i style="background:'+v[3]+'"></i></span>'+v[1]+'</button>').join('')+'</div><div class="v-seg3">'+[['light','Light'],['dark','Dark'],['system','Auto']].map(([k,l])=>'<button class="'+(t===k?'on':'')+'" data-act="theme" data-arg="'+k+'" aria-pressed="'+(t===k)+'">'+l+'</button>').join('')+'</div><div class="v-swatch"'+((S.settings.vstyle||'teal')==='teal'?'':' hidden')+'>'+ACCENTS.filter(a=>['teal','cobalt','green','purple','blue','rose','orange'].includes(a.id)).slice(0,5).map(a=>'<button class="'+(st.accent===a.id?'on':'')+'" style="background:'+a.l+'" data-act="accent" data-arg="'+a.id+'" aria-label="'+a.n+'"></button>').join('')+'</div></div>';
-  h+='<div class="v-card">'+vLab('Your data')+(P24.db?vRowBtn('p24Sync',null,vTile('up'),'Sync now','Save a copy to your Claude storage'):'')+vRowBtn('backup',null,vTile('down'),'Download a backup','A file with all goals, habits and history')+vRowBtn('restorePick',null,vTile('up',1),'Restore from a backup','Load a backup file, for example from another device')+vRowBtn('open','trash',vTile('trash',1),'Recently deleted',(S.trash||[]).length?(S.trash.length+' items · kept 30 days'):'Empty')+vRowBtn('open','library',vTile('library',1),'Library','')+'</div>';
+  h+='<div class="v-card">'+vLab('Your data')+(standalone()?vRowBtn('open','gcid',vTile('week'),'Google Calendar',S.settings.gcalAt?'Connected · tap to sync or disconnect':'Connect your calendar'):'')+(P24.db?vRowBtn('p24Sync',null,vTile('up'),'Sync now','Save a copy to your Claude storage'):'')+vRowBtn('backup',null,vTile('down'),'Download a backup','A file with all goals, habits and history')+vRowBtn('restorePick',null,vTile('up',1),'Restore from a backup','Load a backup file, for example from another device')+vRowBtn('open','trash',vTile('trash',1),'Recently deleted',(S.trash||[]).length?(S.trash.length+' items · kept 30 days'):'Empty')+vRowBtn('open','library',vTile('library',1),'Library','')+'</div>';
   h+='<div class="v-card">'+vRowBtn('go','prefs',vTile('gear',1),'All settings','Every option, including erase')+vRowBtn('help',null,vTile('help',1),'Help','')+'</div>';
   h+='<p class="v-note" style="text-align:center">Everstep 3.0</p>';
   return h;
@@ -7990,6 +7990,34 @@ converse=async function(text,opt){
   const r=await _converseP4(text,opt);
   if(coachLimited()){const ws=weekStart(today());S.settings.coachUse={ws,n:coachUse()+1};save();const left=coachLeft();if(left<=2)toast(left?left+(left===1?' free Coach message':' free Coach messages')+' left this week':'That was the last free Coach message this week')}
   return r};
+/* stand-alone app: Google Calendar through Google sign-in, used exactly like the claude.ai connector */
+const gCid=()=>(S.settings.gClientId||window.EVERSTEP_GCID||'').trim();
+const standalone=()=>!window.claude;
+let gTok=null,gExp=0,gClient=null,gLoad=null;
+function gLib(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();if(gLoad)return gLoad;
+  gLoad=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=()=>res();sc.onerror=()=>{gLoad=null;rej({code:'unavailable',message:'Could not load Google sign-in. Check the internet connection.'})};document.head.appendChild(sc)});return gLoad}
+async function gToken(){if(gTok&&Date.now()<gExp-60000)return gTok;await gLib();
+  return new Promise((res,rej)=>{try{if(!gClient)gClient=google.accounts.oauth2.initTokenClient({client_id:gCid(),scope:'https://www.googleapis.com/auth/calendar.events',callback:()=>{}});
+    gClient.callback=r=>{if(r&&r.access_token){gTok=r.access_token;gExp=Date.now()+(+r.expires_in||3600)*1000;if(!S.settings.gLinked){S.settings.gLinked=true;save()}res(gTok)}else rej({code:'authz_denied',message:(r&&r.error)||'denied'})};
+    gClient.error_callback=e=>rej({code:'authz_denied',message:(e&&e.type)||'closed'});
+    gClient.requestAccessToken({prompt:S.settings.gLinked?'':'consent'})}catch(e){rej({code:'unavailable',message:String(e&&e.message||e)})}})}
+async function gApi(path,opt){const t=await gToken(),r=await fetch('https://www.googleapis.com/calendar/v3/'+path,Object.assign({},opt,{headers:Object.assign({authorization:'Bearer '+t,'content-type':'application/json'},(opt||{}).headers)}));
+  if(r.status===401){gTok=null;throw {code:'authz_denied',message:'Sign in again'}}if(!r.ok)throw {code:'tool_error',message:'Google said '+r.status};return r.json()}
+const gIso=x=>new Date(x).toISOString(),gTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){return 'UTC'}};
+const gAdapter={google:true,hasToken:()=>!!gTok&&Date.now()<gExp-60000,
+  async callTool(server,tool,inp){
+    if(tool==='list_events'){const q=new URLSearchParams({timeMin:gIso(inp.startTime),timeMax:gIso(inp.endTime),singleEvents:'true',orderBy:'startTime',maxResults:'250'});if(inp.pageToken)q.set('pageToken',inp.pageToken);
+      const j=await gApi('calendars/primary/events?'+q.toString());return {payload:{events:j.items||[],nextPageToken:j.nextPageToken||null}}}
+    if(tool==='create_event'){const tz=gTz(),j=await gApi('calendars/primary/events',{method:'POST',body:JSON.stringify({summary:inp.summary,description:inp.description||'',start:{dateTime:inp.startTime,timeZone:tz},end:{dateTime:inp.endTime,timeZone:tz}})});return {payload:j}}
+    throw {code:'tool_error',message:'unknown tool'}}};
+const gOn=()=>{if(standalone()&&gCid()){p24Mcp=gAdapter;P24.gcal.on=true;gLib().catch(()=>{})}};
+setTimeout(gOn,0);
+const _gSyncSA=A.gcalSync;
+A.gcalSync=function(q){if(q===true&&p24Mcp&&p24Mcp.google&&!p24Mcp.hasToken())return;return _gSyncSA.apply(this,arguments)};
+SH.gcid=()=>['Google Calendar','<p class="sub" style="margin:0 0 10px">Connect your Google Calendar so your events show in Everstep, and your steps can be added to Google.</p>'+(gCid()?'<p class="note">'+ic('check')+' Ready. Tap Connect, choose your Google account and allow calendar access.</p><button class="btn pri block" data-act="gcidGo">Connect Google Calendar</button>':'<label class="field"><span>Google Client ID</span><input class="inp" id="gcidIn" placeholder="…apps.googleusercontent.com" value="'+esc(S.settings.gClientId||'')+'"></label><button class="btn pri block" data-act="gcidSave">Save</button><p class="note" style="margin-top:8px">Ask the person who set up this app for it.</p>')+(S.settings.gLinked?'<button class="btn block" style="margin-top:8px" data-act="gcidOff">Disconnect</button>':'')];
+A.gcidSave=()=>{const v=($('#gcidIn')||{}).value||'';if(!/\.apps\.googleusercontent\.com$/.test(v.trim()))return toast('That does not look like a Client ID');S.settings.gClientId=v.trim();save();gClient=null;gOn();renderSheet()};
+A.gcidGo=async()=>{closeSheet();gOn();await A.gcalSync();refresh()};
+A.gcidOff=()=>{try{if(gTok&&window.google)google.accounts.oauth2.revoke(gTok,()=>{})}catch(e){}gTok=null;S.settings.gLinked=false;cmd(()=>{S.blocks=S.blocks.filter(b=>b.src!=='gcal');S.settings.gcalAt=null});closeSheet();refresh();toast('Disconnected')};
 /* tick a day you forgot: yesterday or the day before */
 A.pastTick=arg=>{const p=String(arg).split('|'),d=p[0],k=p[1],id=p.slice(2).join('|'),td=today();if(!(d<td&&d>=addDays(td,-2)))return;
   if(k==='busy')return A.evTick(d+'|'+id);

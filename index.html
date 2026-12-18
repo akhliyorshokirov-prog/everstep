@@ -2033,6 +2033,9 @@ button.p-dot{width:26px;height:26px;margin:9px -4px 0}
 .lb-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.lb-pair img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;display:block}.lb-pair small{font-size:12px;color:var(--muted)}
 .lb-mo{font-size:12px;font-weight:600;color:var(--muted);padding:12px 4px 4px}.lb-row .v-t{white-space:normal}
 .lb-full{position:fixed;inset:0;z-index:450;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}.lb-full img{max-width:100%;max-height:78vh;border-radius:12px;object-fit:contain}.lb-cap{display:flex;gap:8px;align-items:center;margin-top:14px;color:#fff;font-size:14px;width:100%;max-width:520px}.lb-cap span{flex:1}
+.gc-err{background:#FDECEC;color:#9B1C1C;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.4}
+.gc-ok{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}.gc-ok svg{width:22px;height:22px;color:#1F8A4C;flex:none;margin-top:2px}.gc-ok b{display:block}.gc-ok small{color:var(--muted);font-size:13px}
+.gc-list{margin-bottom:14px;padding:4px 0}.gc-ev{display:flex;flex-direction:column;padding:9px 16px;border-top:1px solid var(--line,rgba(0,0,0,.06))}.gc-ev:first-child{border-top:0}.gc-ev span{font-size:12px;color:var(--muted)}.gc-ev b{font-weight:500;font-size:15px}.gc-ev.more{font-size:13px;color:var(--muted)}
 /*V3END*/
 
 </style>
@@ -8005,16 +8008,17 @@ converse=async function(text,opt){
 /* stand-alone app: Google Calendar through Google sign-in, used exactly like the claude.ai connector */
 const gCid=()=>(S.settings.gClientId||window.EVERSTEP_GCID||'').trim();
 const standalone=()=>!window.claude;
-let gTok=null,gExp=0,gClient=null,gLoad=null;
+let gTok=null,gExp=0,gClient=null,gLoad=null;try{const t=JSON.parse(localStorage.getItem('everstep.gtok')||'null');if(t&&t.exp>Date.now()+60000){gTok=t.tok;gExp=t.exp}}catch(_){}
+const gKeep=()=>{try{gTok?localStorage.setItem('everstep.gtok',JSON.stringify({tok:gTok,exp:gExp})):localStorage.removeItem('everstep.gtok')}catch(_){}};
 function gLib(){if(window.google&&google.accounts&&google.accounts.oauth2)return Promise.resolve();if(gLoad)return gLoad;
   gLoad=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=()=>res();sc.onerror=()=>{gLoad=null;rej({code:'unavailable',message:'Could not load Google sign-in. Check the internet connection.'})};document.head.appendChild(sc)});return gLoad}
 async function gToken(){if(gTok&&Date.now()<gExp-60000)return gTok;await gLib();
   return new Promise((res,rej)=>{try{if(!gClient)gClient=google.accounts.oauth2.initTokenClient({client_id:gCid(),scope:'https://www.googleapis.com/auth/calendar.events',callback:()=>{}});
-    gClient.callback=r=>{if(r&&r.access_token){gTok=r.access_token;gExp=Date.now()+(+r.expires_in||3600)*1000;if(!S.settings.gLinked){S.settings.gLinked=true;save()}res(gTok)}else rej({code:'authz_denied',message:(r&&r.error)||'denied'})};
-    gClient.error_callback=e=>rej({code:'authz_denied',message:(e&&e.type)||'closed'});
+    gClient.callback=r=>{if(r&&r.access_token){gTok=r.access_token;gExp=Date.now()+(+r.expires_in||3600)*1000;gKeep();clearTimeout(gT);if(!S.settings.gLinked){S.settings.gLinked=true;save()}res(gTok)}else{clearTimeout(gT);rej({code:'authz_denied',message:(r&&r.error)||'denied'})}};
+    gClient.error_callback=e=>{clearTimeout(gT);rej({code:'authz_denied',message:(e&&e.type)||'closed'})};const gT=setTimeout(()=>rej({code:'authz_denied',message:'timeout'}),120000);
     gClient.requestAccessToken({prompt:S.settings.gLinked?'':'consent'})}catch(e){rej({code:'unavailable',message:String(e&&e.message||e)})}})}
 async function gApi(path,opt){const t=await gToken(),r=await fetch('https://www.googleapis.com/calendar/v3/'+path,Object.assign({},opt,{headers:Object.assign({authorization:'Bearer '+t,'content-type':'application/json'},(opt||{}).headers)}));
-  if(r.status===401){gTok=null;throw {code:'authz_denied',message:'Sign in again'}}if(!r.ok)throw {code:'tool_error',message:'Google said '+r.status};return r.json()}
+  if(r.status===401){gTok=null;gKeep();throw {code:'authz_denied',message:'Sign in again'}}if(!r.ok)throw {code:'tool_error',message:'Google said '+r.status};return r.json()}
 const gIso=x=>new Date(x).toISOString(),gTz=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone}catch(e){return 'UTC'}};
 const gAdapter={google:true,hasToken:()=>!!gTok&&Date.now()<gExp-60000,
   async callTool(server,tool,inp){
@@ -8026,11 +8030,21 @@ const gOn=()=>{if(standalone()&&gCid()){p24Mcp=gAdapter;P24.gcal.on=true;gLib().
 setTimeout(gOn,0);
 A.gcalRow=()=>{if(standalone())return openSheet('gcid');if(!p24Mcp)return toast('Connect Google Calendar in your claude.ai settings, then open Everstep again.');A.gcalSync()};
 const _gSyncSA=A.gcalSync;
-A.gcalSync=async function(q){if(!p24Mcp){if(q!==true){if(standalone())openSheet('gcid');else toast('Google Calendar is not connected here yet.')}return}if(q===true&&p24Mcp.google&&!p24Mcp.hasToken())return;await _gSyncSA.apply(this,arguments);if(q!==true&&P24.gcal.err)toast(P24.gcal.err)};
-SH.gcid=()=>['Google Calendar','<p class="sub" style="margin:0 0 10px">Connect your Google Calendar so your events show in Everstep, and your steps can be added to Google.</p>'+(gCid()?(S.settings.gcalAt?'<p class="note">'+ic('check')+' Connected. Last synced '+new Date(S.settings.gcalAt).toLocaleString('en',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'.</p><button class="btn pri block" data-act="gcidGo">Sync now</button>':'<p class="note">Tap Connect, choose your Google account and allow calendar access. If Google says the app is not verified, tap Advanced, then Go to Everstep.</p><button class="btn pri block" data-act="gcidGo">Connect Google Calendar</button>'):'<label class="field"><span>Google Client ID</span><input class="inp" id="gcidIn" placeholder="…apps.googleusercontent.com" value="'+esc(S.settings.gClientId||'')+'"></label><button class="btn pri block" data-act="gcidSave">Save</button><p class="note" style="margin-top:8px">Ask the person who set up this app for it.</p>')+(S.settings.gLinked?'<button class="btn block" style="margin-top:8px" data-act="gcidOff">Disconnect</button>':'')];
+A.gcalSync=async function(q){if(!p24Mcp){if(q!==true){if(standalone())openSheet('gcid');else toast('Google Calendar is not connected here yet.')}return}if(q===true&&p24Mcp.google&&!p24Mcp.hasToken())return;await _gSyncSA.apply(this,arguments);const g=P24.gcal;if(g.err&&p24Mcp.google)g.err=/claude\.ai|denied|closed|timeout/i.test(g.err)||!gTok?'Google did not let Everstep in. If Google said "Access blocked", the app owner has to allow your Google account first.':g.err;if(q!==true&&g.err&&!document.querySelector('[data-act=gcidGo]'))toast(g.err)};
+SH.gcid=()=>{const g=P24.gcal,at=S.settings.gcalAt,ev=S.blocks.filter(b=>b.src==='gcal'&&b.date&&b.date>=today()).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+  if(!gCid())return ['Google Calendar','<label class="field"><span>Google Client ID</span><input class="inp" id="gcidIn" placeholder="…apps.googleusercontent.com" value="'+esc(S.settings.gClientId||'')+'"></label><button class="btn pri block" data-act="gcidSave">Save</button>'];
+  let h='';
+  if(g.err)h+='<div class="gc-err">'+esc(g.err)+'</div>';
+  if(at&&!g.err){h+='<div class="gc-ok">'+ic('check')+'<div><b>Connected</b><small>'+ev.length+(ev.length===1?' event':' events')+' in the next two weeks · synced '+new Date(at).toLocaleString('en',{weekday:'short',hour:'numeric',minute:'2-digit'})+'</small></div></div>';
+    if(ev.length)h+='<div class="v-card gc-list">'+ev.slice(0,5).map(b=>'<div class="gc-ev"><span>'+fmtDate(b.date).replace(/,? \d{4}$/,'')+(b.start?' · '+b.start:'')+'</span><b>'+esc(b.title)+'</b></div>').join('')+(ev.length>5?'<div class="gc-ev more">and '+(ev.length-5)+' more in Calendar</div>':'')+'</div>';
+    h+='<button class="btn pri block" data-act="gcidGo">Sync now</button><button class="btn block" style="margin-top:8px" data-act="gcidCal">Open Calendar</button>'}
+  else h+='<p class="sub" style="margin:0 0 14px">Your Google events will show in Calendar, so your steps fit around them. You sign in with Google once.</p><button class="btn pri block" data-act="gcidGo">'+(g.err?'Try again':'Connect Google Calendar')+'</button>';
+  if(S.settings.gLinked)h+='<button class="btn block" style="margin-top:8px" data-act="gcidOff">Disconnect</button>';
+  return ['Google Calendar',h]};
+A.gcidCal=()=>{closeSheet();go('calendar')};
 A.gcidSave=()=>{const v=($('#gcidIn')||{}).value||'';if(!/\.apps\.googleusercontent\.com$/.test(v.trim()))return toast('That does not look like a Client ID');S.settings.gClientId=v.trim();save();gClient=null;gOn();renderSheet()};
 A.gcidGo=async()=>{const b=document.querySelector('[data-act=gcidGo]');if(b){b.disabled=true;b.textContent='Syncing…'}gOn();await A.gcalSync();if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}refresh()};
-A.gcidOff=()=>{try{if(gTok&&window.google)google.accounts.oauth2.revoke(gTok,()=>{})}catch(e){}gTok=null;S.settings.gLinked=false;cmd(()=>{S.blocks=S.blocks.filter(b=>b.src!=='gcal');S.settings.gcalAt=null});closeSheet();refresh();toast('Disconnected')};
+A.gcidOff=()=>{try{if(gTok&&window.google)google.accounts.oauth2.revoke(gTok,()=>{})}catch(e){}gTok=null;gKeep();S.settings.gLinked=false;cmd(()=>{S.blocks=S.blocks.filter(b=>b.src!=='gcal');S.settings.gcalAt=null});closeSheet();refresh();toast('Disconnected')};
 /* tick a day you forgot: yesterday or the day before */
 A.pastTick=arg=>{const p=String(arg).split('|'),d=p[0],k=p[1],id=p.slice(2).join('|'),td=today();if(!(d<td&&d>=addDays(td,-2)))return;
   if(k==='busy')return A.evTick(d+'|'+id);

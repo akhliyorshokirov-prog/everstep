@@ -2036,6 +2036,15 @@ button.p-dot{width:26px;height:26px;margin:9px -4px 0}
 .gc-err{background:#FDECEC;color:#9B1C1C;border-radius:14px;padding:12px 14px;margin-bottom:12px;font-size:14px;line-height:1.4}
 .gc-ok{display:flex;gap:10px;align-items:flex-start;margin-bottom:12px}.gc-ok svg{width:22px;height:22px;color:#1F8A4C;flex:none;margin-top:2px}.gc-ok b{display:block}.gc-ok small{color:var(--muted);font-size:13px}
 .gc-list{margin-bottom:14px;padding:4px 0}.gc-ev{display:flex;flex-direction:column;padding:9px 16px;border-top:1px solid var(--line,rgba(0,0,0,.06))}.gc-ev:first-child{border-top:0}.gc-ev span{font-size:12px;color:var(--muted)}.gc-ev b{font-weight:500;font-size:15px}.gc-ev.more{font-size:13px;color:var(--muted)}
+.gs-wrap{display:flex;gap:8px;margin:10px 0 4px}.gsync{flex:1;display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:16px;border:1px solid var(--line,rgba(0,0,0,.08));background:var(--surface);color:var(--text);transition:transform .12s ease,background .25s,border-color .25s}
+.gsync:active{transform:scale(.97)}.gs-ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft,rgba(46,84,255,.1));color:var(--accent);flex:none}.gs-ic svg{width:20px;height:20px}
+.gs-tx{display:flex;flex-direction:column;min-width:0}.gs-tx b{font-size:15px;font-weight:600}.gs-tx small{font-size:13px;color:var(--muted)}
+.gsync.busy .gs-ic svg{animation:chspin .9s linear infinite}.gsync.busy{border-color:var(--accent)}
+.gsync.ok{background:#E8F6EE;border-color:#9ED5B5}.gsync.ok .gs-ic{background:#1F8A4C;color:#fff;animation:gspop .35s ease}.gsync.bad{background:#FDECEC;border-color:#F2B8B8}.gsync.bad small{color:#9B1C1C}
+@keyframes gspop{0%{transform:scale(.6)}70%{transform:scale(1.12)}100%{transform:scale(1)}}
+.gs-more{width:48px;border-radius:16px;border:1px solid var(--line,rgba(0,0,0,.08));background:var(--surface);color:var(--muted);display:grid;place-items:center}
+.gs-steps{padding-left:20px;margin:0 0 14px;display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.45}.gs-steps li b{display:block;margin-bottom:4px}.gs-steps .btn,.gs-steps .inp{display:flex;margin-top:6px;width:fit-content}.gs-steps .inp{width:100%}.gs-steps small{display:block;color:var(--muted);margin-top:4px}
+[data-theme=dark] .gsync.ok{background:#12301F;border-color:#1F6B40}[data-theme=dark] .gsync.bad{background:#3A1616;border-color:#7A2C2C}
 /*V3END*/
 
 </style>
@@ -7385,7 +7394,7 @@ VIEWS.settings=function(){
   let h=head('Settings');
   h+='<div class="v-card"><button class="v-prof v-row nt" data-act="v3Name"><span class="v-av">'+(nm?esc(nm.trim()[0].toUpperCase()):ic('user'))+'</span><span class="v-tx"><span class="v-t">'+(nm?esc(nm):'Add your name')+'</span><span class="v-s">'+activeGoals().length+' goals · '+activeHabits().length+' habits</span></span>'+vChev()+'</button></div>';
   h+='<div class="v-card">'+vLab('Planning')+vRowBtn('open','week',vTile('week'),'Weekly time',w.avail?fmtH(w.avail)+' a week':'Not set')+vRowBtn('open','break',vTile('leaf'),inBreak(today())?'On a break':'Take a break',inBreak(today())?'Tap to see or end it':'Illness, travel, busy week. Streaks freeze.')+vRowBtn('remindToggle',null,vTile('bell'),'Reminders',st.remind?'On':'Off',tog(st.remind))+'</div>';
-  h+='<div class="v-card">'+vLab('Coach and AI')+vRowBtn('open','settings',vTile('spark'),'AI and Coach','Model, keys and how Coach talks')+vRowBtn('gcalRow',null,vTile('calCheck'),'Google Calendar',S.settings.gcalAt?'Connected · synced '+new Date(S.settings.gcalAt).toLocaleString('en',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Show your events in the planner')+'</div>';
+  h+='<div class="v-card">'+vLab('Coach and AI')+vRowBtn('open','settings',vTile('spark'),'AI and Coach','Model, keys and how Coach talks')+'</div>';
   const t=st.theme||'system';
   h+='<div class="v-card">'+vLab('Look')+'<div class="v-styles">'+VSTYLES.map(v=>'<button class="'+((S.settings.vstyle||'teal')===v[0]?'on':'')+'" data-act="vstyle" data-arg="'+v[0]+'" aria-pressed="'+((S.settings.vstyle||'teal')===v[0])+'"><span style="background:'+v[2]+'"><i style="background:'+v[3]+'"></i></span>'+v[1]+'</button>').join('')+'</div><div class="v-seg3">'+[['light','Light'],['dark','Dark'],['system','Auto']].map(([k,l])=>'<button class="'+(t===k?'on':'')+'" data-act="theme" data-arg="'+k+'" aria-pressed="'+(t===k)+'">'+l+'</button>').join('')+'</div><div class="v-swatch"'+((S.settings.vstyle||'teal')==='teal'?'':' hidden')+'>'+ACCENTS.filter(a=>['teal','cobalt','green','purple','blue','rose','orange'].includes(a.id)).slice(0,5).map(a=>'<button class="'+(st.accent===a.id?'on':'')+'" style="background:'+a.l+'" data-act="accent" data-arg="'+a.id+'" aria-label="'+a.n+'"></button>').join('')+'</div></div>';
   h+='<div class="v-card">'+vLab('Your data')+(P24.db?vRowBtn('p24Sync',null,vTile('up'),'Sync now','Save a copy to your Claude storage'):'')+vRowBtn('backup',null,vTile('down'),'Download a backup','A file with all goals, habits and history')+vRowBtn('restorePick',null,vTile('up',1),'Restore from a backup','Load a backup file, for example from another device')+vRowBtn('open','trash',vTile('trash',1),'Recently deleted',(S.trash||[]).length?(S.trash.length+' items · kept 30 days'):'Empty')+vRowBtn('open','library',vTile('library',1),'Library','')+'</div>';
@@ -7512,7 +7521,7 @@ function v3Path(){
   if(!items.length)h+='<div class="p-empty">'+(onBreak?'Rest day. Nothing planned.':gs.length||S.habits.length?'Nothing planned for this day. Tap + to add a step.':'Add a goal or a habit and your day fills in here.')+'</div>';
   h+='<div class="p-it add"><span class="p-t"></span><button class="p-dot b plus" data-act="homeAdd" aria-label="Add a step">'+ic('plus')+'</button><button class="p-c" data-act="homeAdd"><span class="v-s">Add a step'+(isT?'':' for '+DAYS[dow(d)])+'</span></button></div>';
   h+='</div>';
-  if(isT&&P24.gcal&&P24.gcal.on&&!S.settings.gcalAt)h+='<button class="p-goal" data-act="gcalSync"><span class="v-tile">'+ic('calCheck')+'</span><span class="v-tx"><span class="v-t">Add your Google Calendar</span><span class="v-s">Your events join the path, and steps fit around them</span></span>'+vChev()+'</button>';
+  if(false)h+='<button class="p-goal" data-act="gcalSync"><span class="v-tile">'+ic('calCheck')+'</span><span class="v-tx"><span class="v-t">Add your Google Calendar</span><span class="v-s">Your events join the path, and steps fit around them</span></span>'+vChev()+'</button>';
   /* energy and wrap-up */
   if(isT&&!onBreak&&gs.length){const e=(S.days[td]||{}).energy||'medium';
     h+='<div class="p-energy"><span>Energy</span>'+[['low','Low'],['medium','Normal'],['high','High']].map(([k,l])=>'<button class="'+(e===k?'on':'')+'" data-act="energy" data-arg="'+k+'" aria-pressed="'+(e===k)+'">'+l+'</button>').join('')+'</div>'}
@@ -7605,11 +7614,10 @@ function calHead(){
   else t=D(d).toLocaleDateString('en',{month:'long'});
   const step=calV==='month'?'month':calV;
   let h='<div class="ch-top"><button class="icon-btn" data-act="calGo" data-arg="-1" aria-label="Previous '+step+'">'+ic('chevL')+'</button><h1 class="ch-title">'+esc(t)+'</h1><button class="icon-btn" data-act="calGo" data-arg="1" aria-label="Next '+step+'">'+ic('chev')+'</button><span class="ch-sp"></span>';
-  if(g.on)h+='<button class="icon-btn ch-sync'+(g.busy?' spin':'')+'" data-act="gcalSync" aria-label="Sync Google Calendar"'+(g.busy?' disabled':'')+'>'+CAL_SYNC+'</button>';
   h+='<button class="ch-today" data-act="calNow" aria-label="Go to today"><span>'+D(td).getDate()+'</span></button></div>';
   h+='<div class="seg ch-seg" role="group" aria-label="Calendar view">'+[['month','Month'],['week','Week'],['day','Day']].map(([k,l])=>'<button data-act="calView" data-arg="'+k+'" class="'+(calV===k?'on':'')+'" aria-pressed="'+(calV===k)+'">'+l+'</button>').join('')+'</div>';
   /* only show the sync line when it has something to say */
-  if(g.on&&(g.err||!S.settings.gcalAt||(S.settings.gcalZone&&S.settings.gcalZone!==gTzDev())))h+=gcalRowHTML();
+  if(g.on||standalone())h+=gsyncHTML();
   return h;
 }
 const calWkHead=()=>'<div class="mc-hd">'+DAYS.map((n,i)=>'<span class="'+(i===5?'sat':i===6?'sun':'')+'">'+n.charAt(0)+'</span>').join('')+'</div>';
@@ -8026,7 +8034,7 @@ const gAdapter={google:true,hasToken:()=>!!gTok&&Date.now()<gExp-60000,
       const j=await gApi('calendars/primary/events?'+q.toString());return {payload:{events:j.items||[],nextPageToken:j.nextPageToken||null}}}
     if(tool==='create_event'){const tz=gTz(),j=await gApi('calendars/primary/events',{method:'POST',body:JSON.stringify({summary:inp.summary,description:inp.description||'',start:{dateTime:inp.startTime,timeZone:tz},end:{dateTime:inp.endTime,timeZone:tz}})});return {payload:j}}
     throw {code:'tool_error',message:'unknown tool'}}};
-const gOn=()=>{if(standalone()&&gCid()){p24Mcp=gAdapter;P24.gcal.on=true;gLib().catch(()=>{})}};
+const gOn=()=>{};
 setTimeout(gOn,0);
 A.gcalRow=()=>{if(standalone())return openSheet('gcid');if(!p24Mcp)return toast('Connect Google Calendar in your claude.ai settings, then open Everstep again.');A.gcalSync()};
 const _gSyncSA=A.gcalSync;
@@ -8080,6 +8088,47 @@ SH.library=function(){
   return ['Library',h]};
 A.libView=id=>{const x=S.library.find(l=>l.id===id);if(!x)return;const w=document.createElement('div');w.className='lb-full';w.innerHTML='<img data-photo="'+x.photoId+'" alt=""><div class="lb-cap"><span>'+fmtDate(x.date)+(x.text&&x.text!=='Photo'?' · '+esc(x.text):'')+'</span><button class="btn sm" data-k="del">Delete</button><button class="btn sm pri" data-k="x">Close</button></div>';
   w.addEventListener('click',e=>{const k=e.target.closest('[data-k]');if(k&&k.dataset.k==='del'){w.remove();A.libDel(id);return}if(!e.target.closest('img')||k)w.remove()});document.body.appendChild(w);fillPhotos()};
+
+/* v4.9: Google Calendar through the person's own Apps Script link: link once, then one tap, no sign-in */
+const GAS_CODE="/* Everstep calendar link. Paste this whole file into a new Apps Script project,\n   then Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).\n   Keep the Web app address private: it works like a password for your calendar. */\nfunction doGet(e){\n  var p=e.parameter||{},from=new Date(p.from||Date.now()),to=new Date(p.to||(Date.now()+14*864e5)),tz=Session.getScriptTimeZone(),seen={},items=[];\n  CalendarApp.getAllCalendars().forEach(function(c){\n    if(c.isHidden()||!c.isSelected())return;\n    c.getEvents(from,to).forEach(function(v){\n      var id=v.getId()+'_'+v.getStartTime().getTime();if(seen[id])return;seen[id]=1;\n      var ad=v.isAllDayEvent();\n      items.push({id:id,summary:v.getTitle(),description:String(v.getDescription()||'').slice(0,300),\n        start:ad?{date:fmt(v.getAllDayStartDate(),tz,'yyyy-MM-dd')}:{dateTime:fmt(v.getStartTime(),tz,\"yyyy-MM-dd'T'HH:mm:ssXXX\"),timeZone:tz},\n        end:ad?{date:fmt(v.getAllDayEndDate(),tz,'yyyy-MM-dd')}:{dateTime:fmt(v.getEndTime(),tz,\"yyyy-MM-dd'T'HH:mm:ssXXX\"),timeZone:tz}});\n    });\n  });\n  items.sort(function(a,b){return (a.start.dateTime||a.start.date)<(b.start.dateTime||b.start.date)?-1:1});\n  return out({ok:true,events:items,timeZone:tz});\n}\nfunction doPost(e){\n  var b=JSON.parse(e.postData.contents);\n  var ev=CalendarApp.getDefaultCalendar().createEvent(b.summary||'Everstep step',new Date(b.start),new Date(b.end),{description:b.description||''});\n  return out({ok:true,id:ev.getId()});\n}\nfunction fmt(d,tz,p){return Utilities.formatDate(d,tz,p)}\nfunction out(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON)}\n";
+let gsState='',gsT=0;
+const gasUrl=()=>(S.settings.gasUrl||'').trim();
+const gasAdapter={google:false,async callTool(server,tool,inp){const u=gasUrl();if(!u)throw {code:'not_connected',message:'not linked'};
+  if(tool==='list_events'){const r=await fetch(u+(u.includes('?')?'&':'?')+'from='+encodeURIComponent(gIso(inp.startTime))+'&to='+encodeURIComponent(gIso(inp.endTime)),{redirect:'follow'});
+    if(!r.ok)throw {code:'tool_error',message:'link '+r.status};let j;try{j=await r.json()}catch(_){throw {code:'tool_error',message:'not json'}}if(!j||!Array.isArray(j.events))throw {code:'tool_error',message:'bad reply'};
+    if(j.timeZone&&!S.settings.gcalTz)S.settings.gcalZone=j.timeZone;return {payload:{events:j.events,nextPageToken:null}}}
+  if(tool==='create_event'){const r=await fetch(u,{method:'POST',headers:{'content-type':'text/plain;charset=utf-8'},body:JSON.stringify({summary:inp.summary,description:inp.description||'',start:gIso(inp.startTime),end:gIso(inp.endTime)}),redirect:'follow'});const j=await r.json();return {payload:{id:j.id}}}
+  throw {code:'tool_error',message:'unknown tool'}}};
+const gasOn=()=>{if(!standalone())return;P24.gcal.on=true;p24Mcp=gasUrl()?gasAdapter:null};
+setTimeout(()=>{gasOn();if(p24Mcp&&p24Mcp===gasAdapter&&(!S.settings.gcalAt||Date.now()-S.settings.gcalAt>15*60e3))A.gcalSync(true)},800);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&p24Mcp===gasAdapter&&S.settings.gcalAt&&Date.now()-S.settings.gcalAt>15*60e3&&!P24.gcal.busy)A.gcalSync(true)});
+function gsyncHTML(){const g=P24.gcal,at=S.settings.gcalAt,linked=!standalone()||!!gasUrl(),n=S.blocks.filter(b=>b.src==='gcal'&&(!b.date||b.date>=today())).length;
+  const busy=gsState==='busy'||g.busy,ok=gsState==='ok',bad=gsState==='err';
+  const sub=busy?'Syncing your events…':ok?'Done · '+n+(n===1?' event':' events')+' in the next two weeks':bad?(g.err||'Could not sync. Tap to try again'):!linked?'Link once, then one tap':at?'Last synced '+new Date(at).toLocaleString('en',{weekday:'short',hour:'numeric',minute:'2-digit'})+' · '+n+(n===1?' event':' events'):'Bring in your events';
+  return '<div class="gs-wrap"><button type="button" class="gsync'+(busy?' busy':ok?' ok':bad?' bad':'')+'" data-act="gsyncGo"'+(busy?' aria-busy="true"':'')+'><span class="gs-ic">'+(ok?ic('check'):CAL_SYNC)+'</span><span class="gs-tx"><b>'+(busy?'Syncing…':ok?'Synced':'Sync Google Calendar')+'</b><small>'+esc(sub)+'</small></span></button>'+(standalone()&&gasUrl()?'<button type="button" class="gs-more" data-act="open" data-arg="gcid" aria-label="Calendar link settings">'+ic('dots')+'</button>':'')+'</div>'}
+A.gsyncGo=async()=>{if(gsState==='busy'||P24.gcal.busy)return;if(standalone()&&!gasUrl())return openSheet('gcid');if(!p24Mcp)return toast('Google Calendar is not connected in claude.ai yet.');
+  const el=document.querySelector('.gsync');if(el){el.classList.add('busy');const b=el.querySelector('b');if(b)b.textContent='Syncing…'}
+  try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}
+  gsState='busy';const t0=Date.now();await A.gcalSync(true);const wait=Math.max(0,700-(Date.now()-t0));if(wait)await new Promise(r=>setTimeout(r,wait));
+  gsState=P24.gcal.err?'err':'ok';try{navigator.vibrate&&navigator.vibrate(gsState==='ok'?[18,60,18]:60)}catch(_){}renderView();
+  clearTimeout(gsT);gsT=setTimeout(()=>{gsState='';renderView()},gsState==='ok'?3000:6000)};
+{const _gs=A.gcalSync;A.gcalSync=async function(q){const r=await _gs.apply(this,arguments);const g=P24.gcal;if(g.err&&p24Mcp===gasAdapter)g.err='Could not reach your calendar link. Check the internet, or tap ⋯ to link again.';return r}}
+SH.gcid=()=>{const u=gasUrl();
+  if(u)return ['Calendar link','<div class="gc-ok">'+ic('check')+'<div><b>Linked</b><small>Tap Sync Google Calendar on the Calendar page any time. Everstep also refreshes by itself when you open it.</small></div></div><button class="btn block" data-act="gasOff">Unlink</button>'];
+  return ['Link Google Calendar','<p class="sub" style="margin:0 0 12px">One time only, about 2 minutes. After this, syncing is a single tap, with no sign-in again.</p>'+
+   '<ol class="gs-steps"><li><b>Copy the code</b><button class="btn sm" data-act="gasCopy">Copy code</button></li>'+
+   '<li><b>Open Apps Script</b> and sign in once with your Google account.<a class="btn sm" href="https://script.new" target="_blank" rel="noopener">Open Apps Script</a><small>Delete what is there, paste the code, tap the save icon.</small></li>'+
+   '<li><b>Deploy</b>: tap <i>Deploy</i>, then <i>New deployment</i>, choose <i>Web app</i>. Set <i>Who has access</i> to <i>Anyone</i>, tap <i>Deploy</i>, then allow access (if Google warns, tap <i>Advanced</i>, then <i>Go to</i>).</li>'+
+   '<li><b>Paste the Web app address</b> here<input class="inp" id="gasIn" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url"></li></ol>'+
+   '<button class="btn pri block" data-act="gasSave">Link calendar</button><p class="note" style="margin-top:10px">Keep that address private: it opens your calendar. It is easier on a computer: the code is also at akhliyorshokirov-prog.github.io/everstep/calendar-link.txt</p>']};
+A.gasCopy=async()=>{try{await navigator.clipboard.writeText(GAS_CODE);toast('Code copied')}catch(_){const t=document.createElement('textarea');t.value=GAS_CODE;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('Code copied')}catch(e){toast('Could not copy. Use the address shown below instead')}t.remove()}};
+A.gasSave=async()=>{const v=(($('#gasIn')||{}).value||'').trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/.test(v))return toast('Paste the Web app address. It ends with /exec');
+  const b=document.querySelector('[data-act=gasSave]');if(b){b.disabled=true;b.textContent='Checking…'}
+  S.settings.gasUrl=v;save();gasOn();await A.gcalSync(true);
+  if(P24.gcal.err){S.settings.gasUrl='';save();gasOn();if(b){b.disabled=false;b.textContent='Link calendar'}return toast('That link did not answer. Check step 3 (Who has access: Anyone)')}
+  closeSheet();go('calendar');gsState='ok';renderView();clearTimeout(gsT);gsT=setTimeout(()=>{gsState='';renderView()},3000);try{navigator.vibrate&&navigator.vibrate([18,60,18])}catch(_){}};
+A.gasOff=()=>{S.settings.gasUrl='';cmd(()=>{S.blocks=S.blocks.filter(b=>b.src!=='gcal');S.settings.gcalAt=null});gasOn();closeSheet();refresh();toast('Unlinked')};
+{const _sv=VIEWS.settings;VIEWS.settings=function(){return _sv.apply(this,arguments)+'<p class="v-note" style="text-align:center;padding:6px 0 18px">Everstep 4.9</p>'}}
 /* draw once more now that every v3 part is in place */
 if(typeof route!=='undefined'&&route){try{renderView();renderNav()}catch(e){console.error(e)}}
 

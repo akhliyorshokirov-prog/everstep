@@ -8085,22 +8085,21 @@ const gasAdapter={google:false,async callTool(server,tool,inp){const u=gasUrl();
     if(j.timeZone&&!S.settings.gcalTz)S.settings.gcalZone=j.timeZone;return {payload:{events:j.events,nextPageToken:null}}}
   if(tool==='create_event'){const r=await fetch(u,{method:'POST',headers:{'content-type':'text/plain;charset=utf-8'},body:JSON.stringify({summary:inp.summary,description:inp.description||'',start:gIso(inp.startTime),end:gIso(inp.endTime)}),redirect:'follow'});const j=await r.json();return {payload:{id:j.id}}}
   throw {code:'tool_error',message:'unknown tool'}}};
-const gasOn=()=>{if(!standalone())return;P24.gcal.on=true;p24Mcp=gasUrl()?gasAdapter:(gCid()?gAdapter:null);if(p24Mcp===gAdapter)gLib().catch(()=>{})};
+const gasOn=()=>{if(!standalone())return;P24.gcal.on=true;p24Mcp=gasUrl()?gasAdapter:null};
 setTimeout(()=>{gasOn();if(p24Mcp&&p24Mcp===gasAdapter&&(!S.settings.gcalAt||Date.now()-S.settings.gcalAt>15*60e3))A.gcalSync(true)},800);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&p24Mcp===gasAdapter&&S.settings.gcalAt&&Date.now()-S.settings.gcalAt>15*60e3&&!P24.gcal.busy)A.gcalSync(true)});
-function gsyncHTML(){const g=P24.gcal,at=S.settings.gcalAt,linked=!standalone()||!!gasUrl()||!!S.settings.gLinked,n=S.blocks.filter(b=>b.src==='gcal'&&(!b.date||b.date>=today())).length;
+function gsyncHTML(){const g=P24.gcal,at=S.settings.gcalAt,linked=!standalone()||!!gasUrl(),n=S.blocks.filter(b=>b.src==='gcal'&&(!b.date||b.date>=today())).length;
   const busy=gsState==='busy'||g.busy,ok=gsState==='ok',bad=gsState==='err';
-  const sub=busy?'Syncing your events…':ok?'Done · '+n+(n===1?' event':' events')+' in the next two weeks':bad?(g.err||'Could not sync. Tap to try again'):!linked?(gCid()&&!gasUrl()?'Tap and choose your Google account':'Link once, then one tap'):at?'Last synced '+new Date(at).toLocaleString('en',{weekday:'short',hour:'numeric',minute:'2-digit'})+' · '+n+(n===1?' event':' events'):'Bring in your events';
-  return '<div class="gs-wrap"><button type="button" class="gsync'+(busy?' busy':ok?' ok':bad?' bad':'')+'" data-act="gsyncGo"'+(busy?' aria-busy="true"':'')+'><span class="gs-ic">'+(ok?ic('check'):CAL_SYNC)+'</span><span class="gs-tx"><b>'+(busy?'Syncing…':ok?'Synced':'Sync Google Calendar')+'</b><small>'+esc(sub)+'</small></span></button>'+(standalone()&&(gasUrl()||S.settings.gLinked)?'<button type="button" class="gs-more" data-act="open" data-arg="gcid" aria-label="Calendar link settings">'+ic('dots')+'</button>':'')+'</div>'}
-A.gsyncGo=async()=>{if(gsState==='busy'||P24.gcal.busy)return;if(standalone()&&!gasUrl()&&!gCid())return openSheet('gcid');if(standalone()&&!p24Mcp)gasOn();if(!p24Mcp)return toast('Google Calendar is not connected in claude.ai yet.');if(p24Mcp===gAdapter&&!gAdapter.hasToken()){try{await gToken()}catch(e){return toast(/closed|timeout|denied/i.test(String(e&&e.message))?'Sign-in was closed. Tap again to sync':'Google did not let Everstep in. Try again')}}
+  const sub=busy?'Syncing your events…':ok?'Done · '+n+(n===1?' event':' events')+' in the next two weeks':bad?(g.err||'Could not sync. Tap to try again'):!linked?'Link once, then one tap':at?'Last synced '+new Date(at).toLocaleString('en',{weekday:'short',hour:'numeric',minute:'2-digit'})+' · '+n+(n===1?' event':' events'):'Bring in your events';
+  return '<div class="gs-wrap"><button type="button" class="gsync'+(busy?' busy':ok?' ok':bad?' bad':'')+'" data-act="gsyncGo"'+(busy?' aria-busy="true"':'')+'><span class="gs-ic">'+(ok?ic('check'):CAL_SYNC)+'</span><span class="gs-tx"><b>'+(busy?'Syncing…':ok?'Synced':'Sync Google Calendar')+'</b><small>'+esc(sub)+'</small></span></button>'+(standalone()&&gasUrl()?'<button type="button" class="gs-more" data-act="open" data-arg="gcid" aria-label="Calendar link settings">'+ic('dots')+'</button>':'')+'</div>'}
+A.gsyncGo=async()=>{if(gsState==='busy'||P24.gcal.busy)return;if(standalone()&&!gasUrl())return openSheet('gcid');if(!p24Mcp)return toast('Google Calendar is not connected in claude.ai yet.');
   const el=document.querySelector('.gsync');if(el){el.classList.add('busy');const b=el.querySelector('b');if(b)b.textContent='Syncing…'}
   try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}
   gsState='busy';const t0=Date.now();await A.gcalSync(true);const wait=Math.max(0,700-(Date.now()-t0));if(wait)await new Promise(r=>setTimeout(r,wait));
   gsState=P24.gcal.err?'err':'ok';try{navigator.vibrate&&navigator.vibrate(gsState==='ok'?[18,60,18]:60)}catch(_){}renderView();
   clearTimeout(gsT);gsT=setTimeout(()=>{gsState='';renderView()},gsState==='ok'?3000:6000)};
 {const _gs=A.gcalSync;A.gcalSync=async function(q){const r=await _gs.apply(this,arguments);const g=P24.gcal;if(g.err&&p24Mcp===gasAdapter)g.err='Could not reach your calendar link. Check the internet, or tap ⋯ to link again.';return r}}
-const _gcidG=SH.gcid;
-SH.gcid=()=>{const u=gasUrl();if(!u&&gCid())return _gcidG();
+SH.gcid=()=>{const u=gasUrl();
   if(u)return ['Calendar link','<div class="gc-ok">'+ic('check')+'<div><b>Linked</b><small>Tap Sync Google Calendar on the Calendar page any time. Everstep also refreshes by itself when you open it.</small></div></div><button class="btn block" data-act="gasOff">Unlink</button>'];
   return ['Link Google Calendar','<p class="sub" style="margin:0 0 12px">One time only, about 2 minutes. After this, syncing is a single tap, with no sign-in again.</p>'+
    '<ol class="gs-steps"><li><b>Copy the code</b><button class="btn sm" data-act="gasCopy">Copy code</button></li>'+

@@ -8884,6 +8884,403 @@ function nobTests(){const keep=JSON.stringify(S),kr=route;noSave=true;const out=
   try{NOB.close()}catch(e){}S=JSON.parse(keep);noSave=false;route=kr;return out}
 if(route==='welcome')renderView();
 </script>
+<script id="x-layer">/* ===== Everstep X: sliding days, fixed daily plan, stages by date, real progress, week modes, memory, linked goals, profile ===== */
+(()=>{
+if(/[?&]test=1/.test(location.search))return;
+const vChev=()=>'<svg class="ic v-chev" viewBox="0 0 24 24" aria-hidden="true">'+(IC.chev||'<path d="M9 6l6 6-6 6"/>')+'</svg>';
+const vLab=(t,right)=>'<div class="v-ch"><div><div class="v-lab">'+t+'</div></div>'+(right||'')+'</div>';
+const vTile=(i,n)=>'<span class="v-tile'+(n?' n':'')+'">'+ic(i)+'</span>';
+const vRowBtn=(act,arg,tile,t,s,right)=>'<button class="v-row" data-act="'+act+'"'+(arg!=null?' data-arg="'+esc(arg)+'"':'')+'>'+(tile||'')+'<span class="v-tx"><span class="v-t">'+t+'</span>'+(s?'<span class="v-s">'+s+'</span>':'')+'</span>'+(right||vChev())+'</button>';
+const dd=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fd=s=>{const d=new Date(s+'T12:00');return MON[d.getMonth()]+' '+d.getDate()};
+const fm=d=>MON[d.getMonth()]+' '+d.getFullYear();
+const num=n=>(Math.round(n*100)/100).toLocaleString('en-US');
+const T=()=>today();
+const short=(t,n)=>t.length>n?t.slice(0,n-1)+'…':t;
+
+/* ---------- saved state ---------- */
+function X(){if(!S.x||typeof S.x!=='object')S.x={};const x=S.x;
+  x.mode=x.mode||'normal';x.ch=x.ch||{};if(!('pace' in x))x.pace=1;x.holds=Array.isArray(x.holds)?x.holds:[];x.links=Array.isArray(x.links)?x.links:[];x.lock=x.lock&&x.lock.d?x.lock:null;return x}
+X();
+
+/* ---------- progress, by goal kind ---------- */
+const stat=wk=>{const a=Math.abs(wk);if(a<.5)return 'On track';const n=a<1.5?'1 week':Math.round(a)+' weeks';return n+(wk>0?' ahead':' behind')};
+/* days the pace was on hold (busy, sick, travel) do not count against you */
+function heldDays(from,to){const x=X();let n=0;const r=x.holds.slice();if(x.hold)r.push({from:x.hold,to:T()});
+  for(const h of r){const a=h.from>from?h.from:from,b=h.to<to?h.to:to;if(b>=a)n+=dd(a,b)+1}return n}
+const doneLog=g=>S.log.filter(l=>l.type==='done'&&l.goalId===g.id);
+function gStats(g){
+  const acts=g.ms.flatMap(m=>m.actions),Tn=acts.length,D=acts.filter(a=>a.state==='done').length;
+  const created=g.created||T(),el=Math.max(0,dd(created,T()));
+  const m=g.measure;
+  if(m&&m.target!=null&&isFinite(m.target)){const es=m.entries.slice().sort((a,b)=>a.date<b.date?-1:1);const cur=es.length?+es[es.length-1].value:(m.start||0),st=m.start!=null?m.start:(es.length?+es[0].value:0);
+    let rate=0;if(es.length>=2){const span=Math.max(1,dd(es[0].date,es[es.length-1].date));rate=(+es[es.length-1].value-+es[0].value)/span}
+    const left=m.target-cur,eta=rate>0&&left>0?addDays(T(),Math.ceil(left/rate)):null;
+    return {kind:'measure',cur,st,target:m.target,unit:m.unit,name:m.name,rate,eta,pct:Math.max(0,Math.min(1,(cur-st)/((m.target-st)||1))),el}}
+  if(g.by){const off=g.x0||0,hd=heldDays(created,T()),span=Math.max(1,dd(created,g.by)-hd),left=Math.max(0,dd(T(),g.by)),e2=Math.max(0,el-hd),exp=Tn*Math.min(1,e2/span),perWk=Tn/Math.max(1,span/7),need=(Tn-D)/Math.max(1/7,left/7);
+    return {kind:'date',T:Tn,D,el,left,exp,wk:(D-exp)/Math.max(.1,perWk),need,perWk,hd}}
+  const L=doneLog(g);
+  if(goalType(g)==='ongoing'){const ws=weekStart(T());const weeks=Array.from({length:8},(_,i)=>{const a=addDays(ws,-7*(7-i)),b=addDays(a,6);return L.some(l=>l.date>=a&&l.date<=b)?1:0});return {kind:'ongoing',el,weeks}}
+  return {kind:'steps',T:Tn,D,el,wkDone:L.filter(l=>dd(l.date,T())<7).length};
+}
+function briefG(g){const s=gStats(g);
+  if(s.kind==='measure'){const u=s.unit?' '+s.unit:'';let pill=s.eta?fm(new Date(s.eta+'T12:00')):'Log a number';if(s.eta&&g.by)pill=stat(dd(s.eta,g.by)/7);if(s.cur>=s.target)pill='Reached';
+    return {pill,line:num(s.cur)+' of '+num(s.target)+u+(s.rate>0?' · '+num(s.rate*30.4)+u+' a month':''),vis:'<div class="mk-bar"><i style="width:'+(s.pct*100)+'%"></i></div>',s}}
+  if(s.kind==='date'){const pill=s.el<7?(s.D?'Good start':'Starts today'):stat(s.wk);
+    const si=g.ms.findIndex(m=>m.actions.some(x=>x.state==='next')),sm=g.ms[si];const stg=g.ms.length>1&&sm?'Stage '+(si+1)+' of '+g.ms.length+' · '+sm.actions.filter(x=>x.state==='done').length+'/'+sm.actions.length+' · ':s.D+' of '+s.T+' steps · ';
+    return {pill,line:stg+s.left+' days left',vis:'<div class="mk-track"><i style="width:'+(s.T?s.D/s.T*100:0)+'%"></i><b style="left:'+(s.T?s.exp/s.T*100:0)+'%"></b></div>',s}}
+  if(s.kind==='ongoing'){const k=s.weeks.reduce((a,b)=>a+b,0);return {pill:k+' of 8 weeks',line:'Weeks with at least one step',vis:'<div class="mk-dots">'+s.weeks.map(x=>'<i class="'+(x?'k':'')+'"></i>').join('')+'</div>',s}}
+  return {pill:s.wkDone+' this week',line:s.D+' of '+s.T+' steps · no date',vis:'<div class="mk-dots">'+Array.from({length:Math.min(s.T,14)},(_,i)=>'<i class="'+(i<s.D?'k':'')+'"></i>').join('')+'</div>',s};
+}
+window.__xBrief=briefG;
+
+/* ---------- styles ---------- */
+const css=document.createElement('style');css.textContent=`
+.mk-pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--soft);color:var(--text);white-space:nowrap}
+.mk-pill.a{background:var(--text);color:var(--surface)}
+.mk-track{position:relative;height:8px;border-radius:99px;background:var(--line);margin:9px 0 3px}
+.mk-track i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--text)}
+.mk-track b{position:absolute;top:-4px;width:3px;height:16px;border-radius:2px;background:var(--accent)}
+.mk-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;display:flex;margin:9px 0 3px}
+.mk-bar i{display:block;height:100%;background:var(--text)}
+.mk-dots{display:flex;gap:4px;margin:9px 0 3px}.mk-dots i{flex:1;height:10px;border-radius:4px;background:var(--line)}.mk-dots i.k{background:var(--text)}
+.p-week.mk-slide{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:4px;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;cursor:grab;-webkit-mask:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+.p-week.mk-slide::-webkit-scrollbar{display:none}
+.p-week.mk-slide.drag{scroll-snap-type:none;cursor:grabbing}
+.p-week.mk-slide button{flex:0 0 calc((100% - 24px)/7);scroll-snap-align:start}
+.p-week.mk-slide button.past{opacity:.6}
+.p-week.mk-slide button.m1{color:var(--accent)}
+.mk-mode{display:flex;align-items:center;gap:12px;width:100%;margin:2px 0 12px;padding:12px 16px;border-radius:var(--rc,20px);background:var(--surface);border:1px solid var(--line);text-align:left;color:var(--text);font:inherit}
+.mk-mode b{display:block;font-size:15px}.mk-mode span.s{font-size:13px;color:var(--muted)}
+.mk-mode.on{background:var(--text);color:var(--surface);border-color:var(--text)}.mk-mode.on span.s{color:inherit;opacity:.75}
+.mk-mode .ic{width:20px;height:20px}
+.mk-off{font-size:12.5px;color:var(--muted);margin:-4px 4px 12px}
+.mk-row .v-tx{flex:1}.mk-row .v-s{display:block}
+.mk-kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.mk-kv div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.mk-kv b{display:block;font-size:19px}.mk-kv span{font-size:12px;color:var(--muted);line-height:1.3;display:block}
+.mk-tag{display:inline-block;margin-top:3px;font-size:12px;font-weight:700;color:var(--accent)}
+.mk-map{position:relative;width:100%;margin:4px 0 8px}
+.mk-map svg{position:absolute;inset:0;width:100%;height:100%}
+.mk-map path{stroke:var(--line);stroke-width:2;fill:none}.mk-map path.on{stroke:var(--accent);stroke-width:3}
+.mk-node{position:absolute;transform:translate(-50%,-50%);padding:8px 11px;border-radius:14px;background:var(--surface);border:1px solid var(--line);font:700 13px/1.2 inherit;color:var(--text);text-align:center;max-width:44%}
+.mk-node.h{background:var(--text);color:var(--surface);border-color:var(--text)}
+.mk-node small{display:block;font-weight:600;opacity:.7;font-size:11.5px;margin-top:2px}
+.mk-add{display:flex;gap:8px;margin:0 0 12px}.mk-add input{flex:1;min-width:0;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:0 14px;font:inherit;font-size:16px}
+.mk-day{font-size:12.5px;font-weight:700;color:var(--muted);margin:14px 4px 6px}
+.mk-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 12px}.mk-chips::-webkit-scrollbar{display:none}
+.mk-chips button{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:inherit;font-size:14px;font-weight:600}
+.mk-chips button.on{background:var(--text);color:var(--surface);border-color:var(--text)}
+.mk-recall{background:var(--text);color:var(--surface);border-radius:var(--rc,20px);padding:14px 16px;margin:0 0 12px}
+.mk-recall .s{font-size:12.5px;opacity:.7}.mk-recall b{display:block;margin-top:3px;font-size:15px;line-height:1.35}
+.mk-av{display:inline-grid;place-items:center;border-radius:50%;overflow:hidden;background:var(--text);color:var(--surface);font-weight:700;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line);padding:0;cursor:pointer}
+.mk-av img{width:100%;height:100%;object-fit:cover}
+.mk-cam{position:absolute;right:0;bottom:2px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--surface);border:2px solid var(--surface);pointer-events:none}.mk-cam .ic{width:16px;height:16px}
+.mk-nm{display:block;margin:12px auto 0;width:min(260px,100%);text-align:center;font:700 22px/1.2 inherit;color:var(--text);background:none;border:0;border-bottom:1px dashed var(--line);padding:4px}
+.mk-pl{padding:10px 18px;border-top:1px solid var(--line)}.v-ch+.mk-pl{border-top:0;padding-top:2px}
+.mk-plt{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}.mk-plt b{font-size:15px}
+.mk-seg{margin:0!important;width:100%}.mk-seg button{flex:1}
+.mk-tm{display:inline-flex;align-items:center;gap:6px}
+.mk-pl3{width:0;height:0;border-left:8px solid currentColor;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.mk-sq{width:9px;height:9px;border-radius:2px;background:currentColor}
+.mk-hb{flex:none;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:0;background:var(--soft);color:var(--text);font:inherit;font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer}
+.mk-hb.on{background:var(--text);color:var(--surface)}
+.mk-hdone{flex:none;font-size:13px;font-weight:700;color:var(--muted);padding:0 6px}
+.mk-ring{background:radial-gradient(closest-side,var(--surface) 78%,transparent 80%),conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0)!important;border-color:transparent!important}
+.mk-new{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 16px;border-radius:var(--rc,20px);background:var(--surface);border:1px dashed var(--accent);text-align:left;color:var(--text);font:inherit}
+.mk-new .v-s{display:block;color:var(--muted);font-size:13px}
+.mk-new .v-tx{flex:1;min-width:0}
+.v-row .p-wd{display:none}
+.v-big.mk-st{font-size:20px!important;line-height:1.2;text-align:right;max-width:46%}
+`;document.head.appendChild(css);
+
+/* ---------- tab bar: Memory takes Settings' place; Settings lives in Profile ---------- */
+TABS.length=0;TABS.push(['home','Today','home'],['goals','Goals','goals'],['habits','Habits','habit'],['calendar','Calendar','week'],['memory','Memory','history']);
+ROUTES.memory='Memory';ROUTES.links='Goals';ROUTES.profile='Profile';
+const _pk=pillKey;pillKey=r=>r==='memory'?'memory':r==='links'?'goals':r==='profile'?'memory':_pk(r);
+
+/* ---------- week modes: suggest, review per goal, apply ---------- */
+const MODES={normal:['Normal week','Full plan'],busy:['Busy week','5-min steps · pace on hold'],sick:['Sick','Everything waits · streaks kept'],travel:['Travel','Short steps · fewer hours'],exam:['Exam season','Focus goal first · others wait']};
+const HOURS={busy:.5,travel:.4,exam:1.6};
+const PACE={normal:1,busy:0,sick:0,travel:0,exam:1};
+const GK=()=>S.goals.filter(g=>g.status==='active'||(g.status==='paused'&&g._s0==='active')).map(g=>g.id);
+const feeds=(a,b)=>links().some(l=>l.a===a&&l.b===b);
+function rec(k){const f=S.goals.find(g=>g.focus)||goalById(GK()[0]);return Object.fromEntries(GK().map(id=>[id,
+  k==='normal'?'full':k==='sick'?'wait':k==='exam'?(f&&id===f.id?'full':f&&feeds(id,f.id)?'short':'wait'):'short']))}
+A.mkMode=()=>openSheet('mkMode');
+SH.mkMode=()=>['This week','<div class="v-card">'+Object.entries(MODES).map(([k,[n,c]])=>vRowBtn('mkPick',k,vTile(k==='normal'?'today':k==='sick'?'moon':k==='travel'?'arrow':k==='exam'?'star':'break'),n,c,X().mode===k?'<span class="mk-pill a">On</span>':'')).join('')+'</div>'];
+let draft=null;
+A.mkPick=k=>{if(k==='normal'){apply('normal',rec('normal'),1,null);return}draft={k,ch:rec(k),pace:PACE[k],until:'sun'};openSheet('mkPlan')};
+const LBL={full:'Full',short:'5 min',wait:'Wait'};
+const sunday=()=>{let d=T();while(dow(d)!==6)d=addDays(d,1);return d};
+const untilDate=u=>u==='sun'?sunday():u==='2w'?addDays(sunday(),7):null;
+SH.mkPlan=()=>{const D=draft;if(!D)return null;const sug=rec(D.k);
+  const seg3=(key,cur,opts)=>'<div class="seg mk-seg" role="group">'+opts.map(([v,l])=>'<button class="'+(cur===v?'on':'')+'" aria-pressed="'+(cur===v)+'" data-act="mkCh" data-arg="'+key+':'+v+'">'+l+'</button>').join('')+'</div>';
+  let h='<div class="v-card">'+vLab('Goals')+GK().map(id=>{const g=goalById(id);return '<div class="mk-pl"><div class="mk-plt"><b>'+esc(short(g.title,30))+'</b><span class="v-s">'+(D.ch[id]===sug[id]?'Suggested':'')+'</span></div>'+seg3(id,D.ch[id],[['full','Full'],['short','5 min'],['wait','Wait']])+'</div>'}).join('')+'</div>';
+  h+='<div class="v-card">'+vLab('Pace')+'<div class="mk-pl">'+seg3('pace',D.pace?'on':'off',[['on','Counted'],['off','On hold']])+'</div>'+vLab('Until')+'<div class="mk-pl">'+seg3('until',D.until,[['sun','Sun'],['2w','2 weeks'],['me','I change it']])+'</div></div>';
+  const w=GK().filter(g=>D.ch[g]==='wait').length,sh=GK().filter(g=>D.ch[g]==='short').length;
+  h+='<button class="btn pri block" data-act="mkApply" style="width:100%;margin-top:4px">Start '+esc(MODES[D.k][0].toLowerCase())+'</button><div class="mk-off" style="text-align:center;margin-top:8px">'+sh+' short · '+w+' waiting</div>';
+  return [MODES[D.k][0],h]};
+A.mkCh=a=>{const i=a.lastIndexOf(':'),k=a.slice(0,i),v=a.slice(i+1),D=draft;if(k==='pace')D.pace=v==='on'?1:0;else if(k==='until')D.until=v;else D.ch[k]=v;renderSheet()};
+A.mkApply=()=>{const D=draft;if(!D)return;apply(D.k,D.ch,D.pace,untilDate(D.until));draft=null};
+function apply(k,ch,pace,until,quiet){const x=X(),t=T();
+  if(x.mode==='normal'&&k!=='normal')x.hours0=S.week.hours.slice();
+  if(x.hours0)S.week.hours=x.hours0.slice();
+  if(k==='normal')x.hours0=null;
+  if(x.hold&&pace){if(addDays(t,-1)>=x.hold)x.holds.push({from:x.hold,to:addDays(t,-1)});x.hold=null}
+  if(!pace&&!x.hold)x.hold=t;
+  if(x.mode==='sick'||S.pause&&x.mode!=='normal')S.pause=null;
+  S.goals.forEach(g=>{if(!(g.id in ch))return;if(!('_s0' in g)){g._m0=g.mode||null;g._s0=g.status}
+    g.mode=ch[g.id]==='short'?'restart':g._m0;g.status=ch[g.id]==='wait'?'paused':g._s0;
+    if(k==='normal'){delete g._m0;delete g._s0}});
+  if(HOURS[k]&&x.hours0)S.week.hours=x.hours0.map(h=>Math.round(h*HOURS[k]*10)/10);
+  const ids=Object.keys(ch);
+  if(ids.length&&ids.every(id=>ch[id]==='wait')){S.goals.forEach(g=>{if(g.id in ch&&'_s0' in g)g.status=g._s0});S.pause={from:t,until:until||null}}
+  x.mode=k;x.ch=Object.assign({},ch);x.pace=pace;x.until=until;x.start=t;x.lock=null;
+  if(k!=='normal'&&!quiet)lib('note',MODES[k][0]+' started',null,{kind:'break'});
+  save();if(!quiet){closeSheet();refresh()}
+}
+A.mkSetMode=k=>apply(k,rec(k),PACE[k],untilDate('sun'));
+/* a mode with an end date goes back to normal by itself */
+if(X().until&&X().until<T()&&X().mode!=='normal')apply('normal',Object.fromEntries(S.goals.filter(g=>'_s0' in g).map(g=>[g.id,'full'])),1,null,true);
+
+/* ---------- linked goals: sub-goals, habits for a goal, and links you add ---------- */
+function links(){const out=[];
+  S.goals.forEach(g=>{if(g.parentId&&goalById(g.parentId))out.push({a:g.id,b:g.parentId,t:'goal'})});
+  S.habits.forEach(h=>{if(h.goalId&&!h.archived&&!h.step&&goalById(h.goalId))out.push({a:h.id,b:h.goalId,t:'habit'})});
+  X().links.forEach(l=>{if((goalById(l.a)||habitById(l.a))&&goalById(l.b)&&!out.some(o=>o.a===l.a&&o.b===l.b))out.push({a:l.a,b:l.b,t:goalById(l.a)?'goal':'habit',own:1})});
+  return out}
+const nameOf=id=>{const g=goalById(id);if(g)return g.title;const h=habitById(id);return h?h.title:''};
+const subOf=id=>{const g=goalById(id);if(g)return briefG(g).pill;const h=habitById(id);if(!h)return '';const n=S.hlog.filter(l=>l.habitId===id&&l.type==='done'&&dd(l.date,T())<7).length;return n+' this week'};
+const isActive=id=>{const g=goalById(id);return g?g.status==='active'||g.status==='paused':!!habitById(id)};
+function linkedCard(id){const L=links().filter(l=>isActive(l.a)&&isActive(l.b)),ins=L.filter(l=>l.b===id),outs=L.filter(l=>l.a===id);
+  let h='<div class="v-card">'+vLab('Linked','<button class="v-pill" data-act="mkLinkOpen" data-arg="'+id+'">'+ic('plus')+'</button>');
+  h+=ins.map(l=>vRowBtn(l.t==='goal'?'open':'go',l.t==='goal'?'goal:'+l.a:'habits',vTile(l.t==='goal'?'goals':'check'),esc(nameOf(l.a)),'Feeds this','<span class="mk-pill">'+esc(subOf(l.a))+'</span>')).join('');
+  h+=outs.map(l=>vRowBtn('open','goal:'+l.b,vTile('goals'),esc(nameOf(l.b)),'This feeds','<span class="mk-pill">'+esc(subOf(l.b))+'</span>')).join('');
+  if(!ins.length&&!outs.length)h+='<div class="v-s" style="padding:0 18px 14px">Goals that help each other</div>';
+  return h+'</div>'}
+let linkFor=null;
+A.mkLinkOpen=id=>{linkFor=id;openSheet('mkLink')};
+SH.mkLink=()=>{const id=linkFor,g=goalById(id);if(!g)return null;const own=X().links;
+  const cand=S.goals.filter(o=>o.id!==id&&(o.status==='active'||o.status==='paused')).map(o=>o.id).concat(S.habits.filter(h=>!h.archived&&!h.step&&h.goalId!==id).map(h=>h.id));
+  return ['Feeds '+short(g.title,24),'<div class="v-card">'+(cand.length?cand.map(c=>{const on=own.some(l=>l.a===c&&l.b===id);return vRowBtn('mkLink',c,vTile(goalById(c)?'goals':'check'),esc(nameOf(c)),goalById(c)?'Goal':'Habit',on?'<span class="mk-pill a">Linked</span>':'<span class="mk-pill">Link</span>')}).join(''):'<div class="v-s" style="padding:14px 18px">No other goals or habits yet</div>')+'</div>']};
+A.mkLink=c=>{const x=X(),id=linkFor,i=x.links.findIndex(l=>l.a===c&&l.b===id);if(i>=0)x.links.splice(i,1);else x.links.push({a:c,b:id});save();renderSheet();renderView()};
+
+/* ---------- memory: notes, milestones, check-ins, steps done, mode changes ---------- */
+const LI={note:'checkin',milestone:'star',reflection:'checkin',measure:'progress',outcome:'trophy',photo:'checkin',break:'break',done:'check'};
+function memAll(){const out=S.library.map(x=>({d:x.date,k:x.kind==='break'?'break':x.type,t:x.text,g:x.goalId||'all'}));
+  S.log.filter(l=>l.type==='done').forEach(l=>out.push({d:l.date,k:'done',t:'Done: '+l.title,g:l.goalId||'all'}));
+  return out.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0)}
+function memRows(list){return list.map(x=>'<div class="v-row" style="align-items:flex-start">'+vTile(LI[x.k]||'checkin',x.k!=='done'&&x.k!=='milestone')+'<span class="v-tx"><span class="v-t" style="white-space:normal;font-weight:500">'+esc(x.t)+'</span>'+(x.g!=='all'&&goalById(x.g)?'<span class="mk-tag">'+esc(short(goalById(x.g).title,28))+'</span>':'')+'</span></div>').join('')}
+let memF='all';
+A.mkF=f=>{memF=f;renderView()};
+A.mkMem=k=>{memF=k;closeSheet();go('memory')};
+A.mkAdd=()=>{const i=document.getElementById('mkIn'),v=i&&i.value.trim();if(!v)return;lib('note',v,memF==='all'?null:memF);save();renderView();toast('Remembered')};
+function recall(){const b=S.library.filter(x=>x.kind==='break').sort((a,c)=>a.date<c.date?1:-1).find(x=>dd(x.date,T())>=7);if(!b)return '';
+  const after=S.log.filter(l=>l.type==='done'&&l.date>=b.date&&dd(b.date,l.date)<14).length;
+  return '<div class="mk-recall"><div class="s">Last time it got hard · '+fd(b.date)+'</div><b>'+esc(b.text)+' → '+after+' step'+(after===1?'':'s')+' kept in the next 2 weeks</b></div>'}
+VIEWS.memory=()=>{const all=memAll(),list=all.filter(x=>memF==='all'||x.g===memF).slice(0,200);
+  const gs=S.goals.filter(g=>g.status!=='letgo'&&all.some(x=>x.g===g.id));
+  let h=head('Memory','');
+  if(gs.length)h+='<div class="mk-chips">'+[['all','All']].concat(gs.map(g=>[g.id,short(g.title,18)])).map(([k,n])=>'<button class="'+(memF===k?'on':'')+'" data-act="mkF" data-arg="'+k+'">'+esc(n)+'</button>').join('')+'</div>';
+  if(memF==='all')h+=recall();
+  h+='<form class="mk-add" onsubmit="event.preventDefault();A.mkAdd()"><input id="mkIn" placeholder="Remember…" autocomplete="off" aria-label="Remember" maxlength="300"><button class="btn pri" type="submit">Add</button></form>';
+  let last='',grp=[];const out=[];
+  const flush=()=>{if(grp.length)out.push('<div class="mk-day">'+last+'</div><div class="v-card">'+memRows(grp)+'</div>');grp=[]};
+  for(const x of list){const lab=x.d===T()?'Today':x.d===addDays(T(),-1)?'Yesterday':fd(x.d);if(lab!==last){flush();last=lab}grp.push(x)}flush();
+  return h+(out.join('')||'<div class="v-s" style="text-align:center;padding:30px 0">Notes, check-ins and done steps gather here</div>')};
+
+/* ---------- profile ---------- */
+const av=n=>'<button class="mk-av" data-act="go" data-arg="profile" aria-label="Profile" style="width:'+n+'px;height:'+n+'px;font-size:'+Math.round(n*.42)+'px">'+(X().photo?'<img src="'+X().photo+'" alt="">':esc(((S.profile&&S.profile.name)||'·')[0].toUpperCase()))+'</button>';
+A.mkPhoto=()=>{const f=document.getElementById('mkFile');if(f)f.click()};
+VIEWS.profile=()=>{const nm=(S.profile&&S.profile.name)||'';const first=[...S.goals.map(g=>g.created),...S.log.map(l=>l.date)].filter(Boolean).sort()[0]||T();
+  let h=head('Profile','',false,'<button class="v-pill" data-act="go" data-arg="home">Done</button>');
+  h+='<div class="v-card" style="padding:22px 18px;text-align:center"><div style="position:relative;display:inline-block">'+av(96).replace('data-act="go" data-arg="profile"','data-act="mkPhoto"')+'<span class="mk-cam">'+ic('plus')+'</span></div>'+
+     '<input id="mkFile" type="file" accept="image/*" hidden onchange="mkSetPhoto(this)">'+
+     '<input class="mk-nm" id="mkNm" value="'+esc(nm)+'" placeholder="Your name" aria-label="Name" maxlength="40" onchange="S.profile=Object.assign({},S.profile||{},{name:this.value.trim()});save()">'+
+     '<div class="mk-kv" style="text-align:left;margin:14px 0 0"><div><b>'+(dd(first,T())+1)+'</b><span>days here</span></div><div><b>'+S.log.filter(l=>l.type==='done').length+'</b><span>steps done</span></div><div><b>'+memAll().length+'</b><span>memories</span></div></div></div>';
+  h+='<div class="v-card">'+vRowBtn('mkMode',null,vTile('break'),'This week',esc(MODES[X().mode][0]))+vRowBtn('go','memory',vTile('history'),'Memory',memAll().length+' entries')+vRowBtn('go','links',vTile('goals'),'Linked goals',links().length+(links().length===1?' link':' links'))+'</div>';
+  h+='<div class="v-card">'+vRowBtn('go','settings',vTile('settings'),'Settings','Look, reminders, calendar, backup')+'</div>';
+  return h};
+window.mkSetPhoto=inp=>{const f=inp.files&&inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=192,c=document.createElement('canvas');c.width=c.height=s;const k=Math.max(s/im.width,s/im.height),w=im.width*k,hh=im.height*k;c.getContext('2d').drawImage(im,(s-w)/2,(s-hh)/2,w,hh);X().photo=c.toDataURL('image/jpeg',.82);save();renderView()};im.src=r.result};r.readAsDataURL(f)};
+
+/* ---------- links map (Goals → Map) ---------- */
+const seg=on=>'<div class="seg" role="group" aria-label="View" style="margin:0 0 14px"><button class="'+(on==='list'?'on':'')+'" data-act="mkView" data-arg="list">List</button><button class="'+(on==='map'?'on':'')+'" data-act="mkView" data-arg="map">Map</button></div>';
+A.mkView=v=>go(v==='map'?'links':'goals');
+let hl=null;A.mkHl=k=>{hl=hl===k?null:k;renderView()};
+VIEWS.links=()=>{const L=links().filter(l=>isActive(l.a)&&isActive(l.b)&&!(goalById(l.a)&&goalById(l.a).status==='done'));
+  const goals=S.goals.filter(g=>g.status==='active'||g.status==='paused').map(g=>g.id);
+  const habs=[...new Set(L.filter(l=>l.t==='habit').map(l=>l.a))];
+  const hubs=goals.filter(id=>L.some(l=>l.b===id)&&!L.some(l=>l.a===id));
+  const left=goals.filter(id=>!hubs.includes(id)).concat(habs),right=hubs;
+  const rows=Math.max(left.length,right.length,1),H=rows*74+30;const P={};
+  left.forEach((id,i)=>P[id]=[25,(i+.5)/left.length*100]);right.forEach((id,i)=>P[id]=[74,(i+.5)/right.length*100]);
+  let h=head('Goals','',false,'<button class="v-iconbtn a" data-act="open" data-arg="manual" aria-label="New goal">'+ic('plus')+'</button>')+seg('map');
+  if(!goals.length)return h+'<div class="v-s" style="text-align:center;padding:30px 0">Add goals to see how they link</div>';
+  h+='<div class="v-card" style="padding:8px 10px"><div class="mk-map" style="height:'+H+'px"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+
+    L.filter(l=>P[l.a]&&P[l.b]).map(l=>{const a=P[l.a],b=P[l.b];const mx=(a[0]+b[0])/2;return '<path class="'+(hl&&(hl===l.a||hl===l.b)?'on':'')+'" vector-effect="non-scaling-stroke" d="M'+a[0]+' '+a[1]+' C'+mx+' '+a[1]+' '+mx+' '+b[1]+' '+b[0]+' '+b[1]+'"/>'}).join('')+'</svg>'+
+    Object.entries(P).map(([id,[x,y]])=>'<button class="mk-node'+(hubs.includes(id)?' h':'')+'" data-act="mkHl" data-arg="'+id+'" style="left:'+x+'%;top:'+y+'%">'+esc(short(nameOf(id),26))+'<small>'+esc(subOf(id))+'</small></button>').join('')+'</div></div>';
+  if(!L.length)h+='<div class="mk-off" style="text-align:center">Open a goal → Linked → + to connect goals</div>';
+  if(hl&&goalById(hl))h+='<div class="v-card">'+vRowBtn('open','goal:'+hl,vTile('goals'),esc(nameOf(hl)),esc(briefG(goalById(hl)).line))+'</div>';
+  return h};
+
+/* ---------- goal sheet: real progress, links and memory ---------- */
+const _gs=SH.goal;
+SH.goal=function(id){const r=_gs.apply(this,arguments);const g=goalById(id);if(!r||!g)return r;const b=briefG(g);let h=r[1];
+  h=h.replace(/<div class="v-big">[\s\S]*?<\/small><\/div>/,'<div class="v-big mk-st">'+esc(b.pill)+'</div>');
+  h=h.replace(/<div class="v-hmeta">[\s\S]*?<\/div>/,'<div class="v-hmeta"><span>'+esc(b.line)+'</span></div>');
+  let add='';const s=b.s;
+  if(s.kind==='date')add+='<div class="mk-kv"><div><b>'+s.need.toFixed(1)+'</b><span>steps a week to finish on time</span></div><div><b>'+s.perWk.toFixed(1)+'</b><span>a week planned</span></div><div><b>'+Math.round(s.exp)+'</b><span>steps expected by now</span></div></div>';
+  else if(s.kind==='steps')add+='<div class="mk-kv"><div><b>'+s.D+'</b><span>steps done</span></div><div><b>'+(s.T-s.D)+'</b><span>to go</span></div><div><b>'+s.wkDone+'</b><span>this week</span></div></div>';
+  else if(s.kind==='measure')add+='<div class="mk-kv"><div><b>'+Math.round(s.pct*100)+'%</b><span>of the way</span></div><div><b>'+(s.rate>0?num(s.rate*30.4):'–')+'</b><span>'+esc(s.unit||'')+' a month</span></div><div><b>'+(s.eta?fd(s.eta):'–')+'</b><span>at this pace</span></div></div>';
+  add+=linkedCard(id);
+  const ms=memAll().filter(x=>x.g===id).slice(0,3);
+  if(ms.length)add+='<div class="v-card">'+vLab('Memory','<button class="v-pill" data-act="mkMem" data-arg="'+id+'">All</button>')+memRows(ms)+'</div>';
+  const at=h.search(/<div class="card gtype"|<div class="row wrap"/);
+  h=at>0?h.slice(0,at)+'<div style="margin-top:10px">'+add+'</div>'+h.slice(at):h+add;
+  return [r[0],h]};
+
+/* ---------- stages open by date: stage i opens when stage i-1's weeks are over ---------- */
+const stOpen=(g,i)=>{if(i<1||!g.by)return null;const w=g.ms[i-1]&&g.ms[i-1].week;return w?addDays(g.created||T(),7*w):null};
+const stOf=(g,a)=>g.ms.findIndex(m=>m.actions.includes(a));
+const opensOn=(g,a,d)=>{const o=stOpen(g,stOf(g,a));return o&&o>(d||T())?o:null};
+const findGA=id=>{for(const g of S.goals)for(const m of g.ms){const a=m.actions.find(x=>x.id===id);if(a)return {g,m,a}}return null};
+const firstOpen=(g,d)=>{for(const m of g.ms)for(const a of m.actions)if(a.state==='next'&&(!a.due||a.due<=d)&&!opensOn(g,a,d))return {m,a};return null};
+window.__xOpens=opensOn;
+
+/* ---------- today's plan is fixed once seen: finishing a step never pulls in another ---------- */
+const _pt=pickToday;
+pickToday=function(date){const r=_pt.apply(this,arguments);const d=date||T();if(d!==T()||!r||r.onBreak)return r;
+  let list=[r.top].concat(r.others||[]).filter(Boolean).filter(o=>!opensOn(o.g,o.a,d));
+  const x=X();let L=x.lock&&x.lock.d===d?x.lock:null;
+  if(L)list=list.filter(o=>L.ids.includes(o.a.id));
+  const have=new Set(list.map(o=>o.g.id));
+  for(const g of S.goals){if(g.status!=='active'||have.has(g.id))continue;if(L?L.gs.includes(g.id):g.created!==d)continue;
+    const f=firstOpen(g,d);if(f){list.push({g,m:f.m,a:f.a,e:eff(g,f.a,'medium')});if(L){L.ids.push(f.a.id);L.gs.push(g.id)}}
+    else if(L)L.gs.push(g.id)}
+  if(!L&&r.hasGoals){x.lock={d,ids:list.map(o=>o.a.id),gs:S.goals.filter(g=>g.status==='active').map(g=>g.id)};try{save()}catch(e){}}
+  r.top=list[0]||null;r.others=list.slice(1);r.held=0;r.extra=0;r.planned=list.reduce((n,o)=>n+((o.e&&o.e.min)||0),0);
+  return r};
+/* a step in a stage that has not opened yet cannot be ticked */
+const gate=fn=>fn&&function(arg){const sArg=String(arg||'');if(!sArg.startsWith('h:')){const f=findGA(sArg.replace(/^a:/,''));
+    if(f&&f.a.state==='next'){const o=opensOn(f.g,f.a);if(o){toast('Opens '+fd(o));return}}}return fn.apply(this,arguments)};
+A.rowTick=gate(A.rowTick);A.done=gate(A.done);
+/* steps running out early is not the goal reached: the date and the result decide */
+const _mo=SH.moment;
+SH.moment=function(){const x=typeof momentArg!=='undefined'&&momentArg,g=x&&goalById(x.gid);if(!g||!g.by||g.by<=T())return _mo.apply(this,arguments);
+  const n=g.ms.length,m=x.ms?g.ms.find(y=>y.id===x.ms):null,si=m?g.ms.indexOf(m):-1,left=dd(T(),g.by);
+  const nx=g.ms.flatMap(y=>y.actions).find(a=>a.state==='next'),o=nx&&opensOn(g,nx);
+  let h='<div class="mo-hero">'+ic('trophy')+'<b>'+(m?'Stage '+(si+1)+' of '+n+' done':'Planned steps done')+'</b><span>'+esc(m?m.title:g.title)+'</span></div>';
+  h+='<p class="sub" style="text-align:center;margin:6px 0 16px">'+esc(g.title)+' · '+left+' days left</p>';
+  if(nx)h+='<div class="sect">Next stage</div><div class="mo-next"><small>'+(o?'Opens '+fd(o):'Open now')+'</small><b>'+esc(nx.title)+'</b></div><button class="btn pri block" style="margin-top:16px" data-act="momentOk">Keep going</button>';
+  else h+='<div class="row wrap" style="gap:8px;margin-top:10px"><button class="btn pri sm" data-act="momentGo" data-arg="steps">Add next steps</button><button class="btn sm" data-act="momentGo" data-arg="done">Reached it early</button></div>';
+  return ['',h]};
+
+/* ---------- future days show their likely steps ---------- */
+const _di=dayItems;
+dayItems=function(d){const td=T();
+  if(d>td&&!(S.days[d]&&Array.isArray(S.days[d].plan))&&!S.pause){
+    const k=dd(td,d),pk=_pt(td),order=[pk.top].concat(pk.others||[]).filter(Boolean).map(o=>o.g.id),cap=Math.max(1,order.length);
+    const gs=activeGoals().slice().sort((a,b)=>(order.indexOf(a.id)+1||99)-(order.indexOf(b.id)+1||99));
+    const L=X().lock&&X().lock.d===td?X().lock:null;const plan=[];
+    for(const g of gs){const acts=g.ms.flatMap(m=>m.actions).filter(a=>a.state==='next'&&!a.due&&!(L&&L.ids.includes(a.id))&&!opensOn(g,a,d));const a=acts[k-1];if(a)plan.push(a.id);if(plan.length>=cap)break}
+    const keep=S.days[d];S.days[d]=Object.assign({},keep||{},{plan});
+    try{return _di.apply(this,arguments)}finally{if(keep)S.days[d]=keep;else delete S.days[d]}}
+  return _di.apply(this,arguments)};
+
+/* ---------- habit buttons that fit the unit ---------- */
+const TIME=u=>/^(min|mins|minutes?|h|hours?)$/i.test(u||'');
+const fmtAmt=(h,n)=>h.unit==='ml'?(n/1000).toFixed(2).replace(/\.?0+$/,'')+' L':n+' '+(h.unit||'');
+let tm=null;
+const hAmt=h=>(h.amt&&h.amt[T()])||0;
+A.mkTimer=id=>{const h=habitById(id);if(!h)return;
+  if(tm&&tm.id===id){const min=Math.max(1,Math.round((Date.now()-tm.t)/60000));h.amt=h.amt||{};h.amt[T()]=Math.min((h.amt[T()]||0)+min,+h.target||1e9);if(h.amt[T()]>=+h.target&&!hOk(h,T()))try{C.hLog(id,'done')}catch(e){}tm=null;save();refresh();toast(min+' min logged · '+h.amt[T()]+' of '+h.target+' min');return}
+  tm={id,t:Date.now()};refresh()};
+setInterval(()=>{if(!tm)return;const b=document.querySelector('[data-act=mkTimer][data-arg="'+tm.id+'"] span');if(b){const s=Math.floor((Date.now()-tm.t)/1000);b.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}},1000);
+const unitLbl=h=>{const n=+h.inc||1,u=h.unit||'';if(u==='ml')return '+'+n+' ml';if(u==='glasses'||u==='glass')return '+'+n+(n>1?' glasses':' glass');return '+'+n+(u?' '+(n===1?u.replace(/s$/,''):u):'')};
+const amtTxt=h=>h.unit==='ml'?fmtAmt(h,hAmt(h))+' of '+fmtAmt(h,+h.target):hAmt(h)+' of '+h.target+' '+(h.unit||'');
+const ring=(el,h)=>{const p=Math.min(100,hAmt(h)/(+h.target||1)*100);if(p>0&&p<100){el.classList.add('mk-ring');el.style.setProperty('--p',p)}};
+const hCountable=h=>h&&h.type==='count'&&+h.target>0;
+const habitRow=(row,h,anchor)=>{
+  const done=hAmt(h)>=+h.target,run=tm&&tm.id===h.id;
+  const t=row.querySelector('.v-t');if(t)t.textContent=h.title;
+  const sb=row.querySelector('.v-s');if(sb)sb.textContent=(TIME(h.unit)?hAmt(h)+' of '+h.target+' min':amtTxt(h));
+  const chk=row.querySelector('.v-chk,.p-dot');if(chk)ring(chk,h);
+  let btn='';
+  if(!done)btn=TIME(h.unit)?'<button class="mk-hb'+(run?' on':'')+'" data-act="mkTimer" data-arg="'+h.id+'">'+(run?'<i class="mk-sq"></i><span>0:00</span>':'<i class="mk-pl3"></i><span>Start</span>')+'</button>':'<button class="mk-hb" data-act="hInc" data-arg="'+h.id+'">'+esc(unitLbl(h))+'</button>';
+  anchor.outerHTML=btn||'<span class="mk-hdone">Done</span>';
+};
+const habitBtns=v=>{
+  v.querySelectorAll('.v-cnt').forEach(c=>{const b=c.querySelector('[data-act=hInc],[data-act=hDec]');const h=b&&habitById(b.dataset.arg);const row=c.closest('.v-row');if(h&&hCountable(h)&&row)habitRow(row,h,c)});
+  v.querySelectorAll('.p-pill[data-act=hInc]').forEach(b=>{const h=habitById(b.dataset.arg),row=b.closest('.p-it');if(h&&hCountable(h)&&row)habitRow(row,h,b)});
+  v.querySelectorAll('.p-hab').forEach(row=>{const c=row.querySelector('.p-c[data-arg]');const h=c&&habitById(c.dataset.arg);if(h&&hCountable(h)&&!row.querySelector('.mk-hb,.mk-hdone')){const s=row.querySelector('.v-s');if(s)s.textContent=TIME(h.unit)?hAmt(h)+' of '+h.target+' min':amtTxt(h);const d=row.querySelector('.p-dot');if(d)ring(d,h)}});
+};
+const heroBtn=v=>{const b=v.querySelector('.v-hero [data-act=hInc]');const h=b&&habitById(b.dataset.arg);if(!hCountable(h))return;
+  if(TIME(h.unit)){const run=tm&&tm.id===h.id;b.dataset.act='mkTimer';b.innerHTML=(run?'<i class="mk-sq"></i><span>0:00</span>':'<i class="mk-pl3"></i><span>Start · '+hAmt(h)+' of '+h.target+' min</span>');b.classList.add('mk-tm')}
+  else b.textContent=unitLbl(h)+' · '+amtTxt(h)};
+/* ticking a counted habit fills its amount; unticking clears it */
+const _hDone=A.hDone;
+A.hDone=function(id){const h=habitById(id);if(!hCountable(h))return _hDone.apply(this,arguments);const r=C.hLog(id,'done');h.amt=h.amt||{};h.amt[T()]=r?+h.target:0;save();refresh();toast(r?'Habit done':'Unmarked',true)};
+
+/* ---------- sliding days: past on the left, future on the right ---------- */
+let sx=null;
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function slide(pw){const td=T(),sel=(typeof homeDay!=='undefined'&&homeDay)||td,from=addDays(td,-28),N=91;
+  const did=new Set(S.log.filter(l=>l.type==='done').map(l=>l.date));
+  pw.dataset.mk=1;pw.classList.add('mk-slide');pw.removeAttribute('role');
+  pw.innerHTML=Array.from({length:N},(_,i)=>{const x=addDays(from,i),dt=new Date(x+'T12:00'),n=dt.getDate();
+    return '<button aria-pressed="'+(x===sel)+'" class="'+(x===sel?'on':'')+(x===td?' td':'')+(x<td?' past':'')+(n===1?' m1':'')+'" data-act="homeDay" data-arg="'+x+'" aria-label="'+fd(x)+'">'+(n===1?MON[dt.getMonth()]:WD[dt.getDay()])+'<b>'+n+'</b><i class="'+(did.has(x)?'y':'')+'"></i></button>'}).join('');
+  const c=pw.querySelector('.on')||pw.querySelector('.td');
+  if(sx!=null)pw.scrollLeft=sx;else if(c){const w=c.offsetWidth+4;pw.scrollLeft=c.offsetLeft-pw.offsetLeft-w*3}
+  pw.addEventListener('scroll',()=>{sx=pw.scrollLeft},{passive:true});
+  pw.addEventListener('wheel',e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){pw.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+  let x0=null,sl=0,moved=false;
+  pw.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;x0=e.clientX;sl=pw.scrollLeft;moved=false});
+  const mv=e=>{if(x0==null)return;if(!pw.isConnected){window.removeEventListener('pointermove',mv);return}const dx=e.clientX-x0;if(Math.abs(dx)>5){moved=true;pw.classList.add('drag')}if(moved)pw.scrollLeft=sl-dx};
+  window.addEventListener('pointermove',mv);
+  pw.addEventListener('pointerup',()=>{x0=null;pw.classList.remove('drag')});pw.addEventListener('pointerleave',()=>{x0=null;pw.classList.remove('drag')});
+  pw.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+}
+
+/* ---------- decorate the real screens after each render ---------- */
+const decorate=()=>{
+  const v=document.getElementById('view');if(!v)return;const x=X(),td=T();
+  try{habitBtns(v);heroBtn(v)}catch(e){console.error(e)}
+  if(route==='home'){
+    const dt=v.querySelector('.v-date');if(dt&&!dt.querySelector('.mk-av'))dt.innerHTML=av(34);
+    const pw=v.querySelector('.p-week');if(pw&&!pw.dataset.mk)slide(pw);
+    if(pw&&!v.querySelector('.mk-mode')&&S.goals.some(g=>g.status==='active'||'_s0' in g)){const ids=Object.keys(x.ch||{}).filter(id=>goalById(id));const ws=ids.filter(g=>x.ch[g]==='wait'),shN=ids.filter(g=>x.ch[g]==='short').length;
+      const c=x.mode==='normal'?'Full plan':S.pause?'Everything waits · streaks kept':[shN?shN+' short':'',ws.length?ws.length+' waiting':'',x.pace?'pace counted':'pace on hold',x.until?'until '+fd(x.until):''].filter(Boolean).join(' · ');
+      const w=S.pause?[]:ws.map(id=>short(goalById(id).title,22));
+      pw.insertAdjacentHTML('afterend','<button class="mk-mode'+(x.mode!=='normal'?' on':'')+'" data-act="mkMode">'+ic('break')+'<span style="flex:1"><b>'+MODES[x.mode][0]+'</b><span class="s">'+c+'</span></span>'+vChev()+'</button>'+(w.length?'<div class="mk-off">Waiting · '+esc(w.join(', '))+'</div>':''))}
+    const onToday=!(typeof homeDay!=='undefined'&&homeDay&&homeDay!==td);
+    const shown=new Set([...v.querySelectorAll('.p-goal[data-arg^="goal:"]')].map(el=>el.dataset.arg.slice(5)));
+    const fresh=S.goals.filter(g=>g.status==='active'&&!shown.has(g.id)&&dd(g.created||td,td)<7);const pg=v.querySelector('.p-goal,.p-path');
+    if(onToday&&fresh.length&&pg&&!v.querySelector('.mk-new')){const pk=pickToday();
+      pg.insertAdjacentHTML('beforebegin',fresh.map(g=>{const o=[pk.top].concat(pk.others||[]).find(y=>y&&y.g.id===g.id);const b=briefG(g),st=b.s;const dn=S.log.some(l=>l.type==='done'&&l.goalId===g.id&&l.date===td);
+        return '<button class="mk-new" data-act="open" data-arg="goal:'+g.id+'"><span class="v-tx"><span class="row" style="gap:8px;justify-content:space-between"><span class="v-t">'+esc(g.title)+'</span><span class="mk-pill">'+esc(st.D||st.kind==='measure'?b.pill:'New')+'</span></span><span class="v-s">'+esc(b.line)+'</span>'+b.vis+'<span class="v-s">'+(o?'Next · '+esc(o.e.title)+' · '+o.e.min+' min':dn?'Next step tomorrow':'')+'</span></span></button>'}).join(''))}
+    v.querySelectorAll('.p-goal[data-arg^="goal:"]').forEach(el=>{const g=goalById(el.dataset.arg.slice(5));if(!g)return;const b=briefG(g);
+      const s=el.querySelector('.v-s');if(s)s.textContent=b.line;const bar=el.querySelector('.v-bar');if(bar)bar.outerHTML=b.vis;
+      const p=el.querySelector('.p-pct');if(p)p.outerHTML='<span class="mk-pill">'+esc(b.pill)+'</span>'});
+    if(!x.pace&&x.hold&&!v.querySelector('.mk-pc')){const f=v.querySelector('.p-goal');if(f)f.insertAdjacentHTML('beforebegin','<div class="mk-off mk-pc">Pace on hold since '+fd(x.hold)+' · not counted</div>')}
+  }
+  if(route==='settings'){
+    const pc=v.querySelector('.v-prof');if(pc){const c=pc.closest('.v-card');(c&&c.children.length===1?c:pc).remove()}
+    const br=v.querySelector('.v-row[data-arg="break"]');if(br)br.outerHTML=vRowBtn('mkMode',null,vTile('break'),'This week',esc(MODES[x.mode][0]));
+  }
+  if(route==='goals'){
+    const hd=v.querySelector('.pg-h');if(hd&&!v.querySelector('[data-act=mkView]'))hd.insertAdjacentHTML('afterend',seg('list'));
+    v.querySelectorAll('.v-row[data-arg^="goal:"]').forEach(el=>{const g=goalById(el.dataset.arg.slice(5));if(!g)return;const b=briefG(g);
+      el.classList.add('mk-row');el.innerHTML=vTile('goals')+'<span class="v-tx"><span class="v-t">'+esc(g.title)+'</span><span class="v-s">'+esc(b.line)+'</span>'+b.vis+'</span><span class="mk-pill">'+esc(b.pill)+'</span>'});
+  }
+  if(route==='calendar'&&!v.querySelector('.gs-wrap')){const sg=v.querySelector('.ch-seg');if(sg)sg.insertAdjacentHTML('afterend','<div class="gs-wrap"><button type="button" class="gsync" data-act="gsyncGo"><span class="gs-ic">'+(typeof CAL_SYNC!=='undefined'?CAL_SYNC:ic('week'))+'</span><span class="gs-tx"><b>Sync Google Calendar</b><small>'+(S.settings&&S.settings.gcalAt?'Last sync '+fd(String(S.settings.gcalAt).slice(0,10)):'Tap to sync')+'</small></span></button></div>')}
+};
+const _rv=renderView;renderView=function(){_rv.apply(this,arguments);try{decorate()}catch(e){console.error(e)}};
+try{if(typeof route!=='undefined'&&route==='settings')go('home');renderNav&&renderNav()}catch(e){}
+try{refresh()}catch(e){}
+})();
+</script><!--/x-layer-->
 <script>
 /* stand-alone app: work offline, and ask the phone to keep the data */
 if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{setInterval(()=>r.update().catch(()=>{}),3600000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{}));

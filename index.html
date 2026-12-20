@@ -8074,6 +8074,8 @@ const GAS_CODE="/* Everstep calendar link. Paste this whole file into a new Apps
 let gsState='',gsT=0;
 const gasUrl=()=>{const u=(S.settings.gasUrl||'').trim();if(u)return u;try{return (localStorage.getItem('everstep.gas')||'').trim()}catch(e){return ''}};
 const gasKeep=v=>{try{v?localStorage.setItem('everstep.gas',v):localStorage.removeItem('everstep.gas')}catch(e){}};
+/* the calendar link belongs to this device: a restore, a cloud copy or an older save can never drop it; only Unlink does */
+{const gasHold=()=>{try{const k=(localStorage.getItem('everstep.gas')||'').trim(),u=(S.settings.gasUrl||'').trim();if(u&&u!==k)gasKeep(u);else if(!u&&k)S.settings.gasUrl=k}catch(e){}};gasHold();const _sv=save;save=function(){gasHold();return _sv.apply(this,arguments)}}
 const gasAdapter={google:false,async callTool(server,tool,inp){const u=gasUrl();if(!u)throw {code:'not_connected',message:'not linked'};
   if(tool==='list_events'){const r=await fetch(u+(u.includes('?')?'&':'?')+'from='+encodeURIComponent(gIso(inp.startTime))+'&to='+encodeURIComponent(gIso(inp.endTime)),{redirect:'follow'});
     if(!r.ok)throw {code:'tool_error',message:'link '+r.status};let j;try{j=await r.json()}catch(_){throw {code:'tool_error',message:'not json'}}if(!j||!Array.isArray(j.events))throw {code:'tool_error',message:'bad reply'};
@@ -8105,8 +8107,8 @@ SH.gcid=()=>{const u=gasUrl();
 A.gasCopy=async()=>{try{await navigator.clipboard.writeText(GAS_CODE);toast('Code copied')}catch(_){const t=document.createElement('textarea');t.value=GAS_CODE;document.body.appendChild(t);t.select();try{document.execCommand('copy');toast('Code copied')}catch(e){toast('Could not copy. Use the address shown below instead')}t.remove()}};
 A.gasSave=async()=>{const v=(($('#gasIn')||{}).value||'').trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec/.test(v))return toast('Paste the Web app address. It ends with /exec');
   const b=document.querySelector('[data-act=gasSave]');if(b){b.disabled=true;b.textContent='Checking…'}
-  S.settings.gasUrl=v;gasKeep(v);save();gasOn();await A.gcalSync(true);
-  if(P24.gcal.err){S.settings.gasUrl='';gasKeep('');save();gasOn();if(b){b.disabled=false;b.textContent='Link calendar'}return toast('That link did not answer. Check step 3 (Who has access: Anyone)')}
+  const old=gasUrl();S.settings.gasUrl=v;gasKeep(v);save();gasOn();await A.gcalSync(true);
+  if(P24.gcal.err){S.settings.gasUrl=old;gasKeep(old);save();gasOn();if(b){b.disabled=false;b.textContent='Link calendar'}return toast('That link did not answer. Check step 3 (Who has access: Anyone)')}
   closeSheet();go('calendar');gsState='ok';renderView();clearTimeout(gsT);gsT=setTimeout(()=>{gsState='';renderView()},3000);try{navigator.vibrate&&navigator.vibrate([18,60,18])}catch(_){}};
 A.gasOff=()=>{S.settings.gasUrl='';gasKeep('');cmd(()=>{S.blocks=S.blocks.filter(b=>b.src!=='gcal');S.settings.gcalAt=null});gasOn();closeSheet();refresh();toast('Unlinked')};
 {const _sv=VIEWS.settings;VIEWS.settings=function(){return _sv.apply(this,arguments)+'<p class="v-note" style="text-align:center;padding:6px 0 18px">Everstep 4.9</p>'}}

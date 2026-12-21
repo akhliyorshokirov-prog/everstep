@@ -9292,19 +9292,49 @@ try{refresh()}catch(e){}
 })();
 </script><!--/x-layer-->
 <script>
-/* stand-alone app: work offline, and ask the phone to keep the data */
-if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let tShown=Date.now();const BUILD='22 Dec 06:47';
-  document.documentElement.dataset.build=BUILD;
-  const note=t=>{const b=document.createElement('div');b.id='esNote';b.textContent=t;b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top));z-index:2147483600;padding:10px 16px;border-radius:999px;background:#1E2433;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;transition:opacity .4s';document.body.appendChild(b);setTimeout(()=>{b.style.opacity='0';setTimeout(()=>b.remove(),500)},2600)};
-  try{if(localStorage.getItem('everstep.updated')){localStorage.removeItem('everstep.updated');addEventListener('load',()=>setTimeout(()=>note('Everstep updated · '+BUILD),400))}}catch(e){}
-  const busy=()=>{const a=document.activeElement;return a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)};
-  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{setInterval(()=>r.update().catch(()=>{}),3600000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tShown=Date.now();r.update().catch(()=>{})}})}).catch(()=>{}));
-  /* a new version took over: right after opening the app, switch to it quietly; while someone is typing, wait until the app is opened again */
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;
-    const go=()=>{try{localStorage.setItem('everstep.updated','1')}catch(e){}location.reload()};
-    if(Date.now()-tShown<20000&&!busy())go();
-    else document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!busy())go()},{once:true})})}
+/* stand-alone app: updates work like a store. A new version downloads in the background,
+   the app offers it, and only after "Update" does the phone switch to it. */
+(function(){if(!('serviceWorker' in navigator))return;
+const V='2.0';document.documentElement.dataset.version=V;
+const dark=()=>document.documentElement.dataset.theme==='dark';
+const note=t=>{const b=document.createElement('div');b.id='esNote';b.textContent=t;b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top));z-index:2147483600;padding:10px 16px;border-radius:999px;background:#16A34A;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;transition:opacity .4s;white-space:nowrap';document.body.appendChild(b);setTimeout(()=>{b.style.opacity='0';setTimeout(()=>b.remove(),500)},3200)};
+try{const last=localStorage.getItem('everstep.ver');if(localStorage.getItem('everstep.updated')||(last&&last!==V)){localStorage.removeItem('everstep.updated');addEventListener('load',()=>setTimeout(()=>note('✓ Updated to version '+V),400))}localStorage.setItem('everstep.ver',V)}catch(e){}
+let shown=false,later=false,going=false;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ask=(w,msg)=>new Promise(res=>{if(!w)return res(null);const ch=new MessageChannel();ch.port1.onmessage=e=>res(e.data);w.postMessage(msg,[ch.port2]);setTimeout(()=>res(null),3000)});
+function offer(r){const w=navigator.serviceWorker.controller;if(shown||later||!w)return;
+  ask(w,'ver').then(x=>{if(!x||x.v===V||shown||later)return;shown=true;
+    fetch('version.json',{cache:'no-store'}).then(x=>x.json()).catch(()=>({})).then(info=>sheet(r,Object.assign({version:x.v},info||{})))})}
+function sheet(r,info){const d=dark(),fg=d?'#F2F3F5':'#111',sub=d?'#A8ACB8':'#5B5F6E',card=d?'#1B1E2B':'#fff',line=d?'#2C3040':'#ECECEC';
+  const o=document.createElement('div');o.id='esUpd';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Update Everstep');
+  o.style.cssText='position:fixed;inset:0;z-index:2147483500;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;font-family:system-ui,sans-serif';
+  const notes=(info.notes||[]).map(n=>'<li style="margin:0 0 6px">'+esc(n)+'</li>').join('');
+  o.innerHTML='<div style="width:100%;max-width:520px;background:'+card+';color:'+fg+';border-radius:24px 24px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.3)">'
+   +'<div style="display:flex;gap:14px;align-items:center"><img src="icon-192.png" alt="" width="56" height="56" style="border-radius:16px;flex:none"><div><div style="font-weight:700;font-size:19px">Update available</div><div style="color:'+sub+';font-size:14px;margin-top:3px">Everstep '+esc(V)+' → '+esc(info.version)+'</div></div></div>'
+   +(notes?'<div style="margin-top:16px;padding-top:14px;border-top:1px solid '+line+'"><div style="font-weight:600;font-size:14px;margin-bottom:8px">What’s new</div><ul style="margin:0;padding-left:18px;color:'+sub+';font-size:14px;line-height:1.45">'+notes+'</ul></div>':'')
+   +'<div id="esProg" style="display:none;margin-top:18px"><div style="display:flex;justify-content:space-between;font-size:14px;font-weight:600"><span id="esStep">Downloading…</span><span id="esPct">0%</span></div><div style="height:8px;border-radius:8px;background:'+line+';margin-top:8px;overflow:hidden"><div id="esBar" style="height:100%;width:0;background:'+fg+';border-radius:8px;transition:width .2s"></div></div></div>'
+   +'<div id="esBtns" style="display:flex;gap:10px;margin-top:20px"><button type="button" id="esLater" style="flex:1;height:50px;border-radius:14px;border:1px solid '+line+';background:transparent;color:'+fg+';font:600 16px system-ui,sans-serif">Later</button><button type="button" id="esGo" style="flex:2;height:50px;border-radius:14px;border:0;background:'+fg+';color:'+card+';font:700 16px system-ui,sans-serif">Update</button></div></div>';
+  document.body.appendChild(o);
+  o.querySelector('#esLater').onclick=()=>{later=true;o.remove()};
+  o.querySelector('#esGo').onclick=()=>install(r,info,o)}
+async function install(r,info,o){o.querySelector('#esBtns').style.display='none';o.querySelector('#esProg').style.display='block';
+  const bar=o.querySelector('#esBar'),pct=o.querySelector('#esPct'),step=o.querySelector('#esStep');
+  const set=f=>{const v=Math.round(f*100);bar.style.width=v+'%';pct.textContent=v+'%'};
+  const files=['index.html','manifest.webmanifest','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png'];
+  const size={'index.html':1200000};let total=files.reduce((t,f)=>t+(size[f]||20000),0),got=0;
+  for(const f of files){try{const res=await fetch(f+'?v='+encodeURIComponent(info.version||Date.now()),{cache:'no-store'});const rd=res.body&&res.body.getReader();
+      if(rd){for(;;){const {done,value}=await rd.read();if(done)break;got+=value.length;set(Math.min(.97,got/total))}}else got+=size[f]||20000}catch(e){}
+    set(Math.min(.97,got/total))}
+  step.textContent='Installing…';set(1);
+  try{localStorage.setItem('everstep.updated','1')}catch(e){}
+  await ask(navigator.serviceWorker.controller,'go');location.reload()}
+navigator.serviceWorker.addEventListener('controllerchange',()=>setTimeout(()=>offer(null),500));
+addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{offer(r);
+  
+  r.update().catch(()=>{});setInterval(()=>r.update().catch(()=>{}),3600000);
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){r.update().catch(()=>{});offer(r)}})}).catch(()=>{}));
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+})();
 </script>
 </body>
 </html>

@@ -9293,8 +9293,17 @@ try{refresh()}catch(e){}
 </script><!--/x-layer-->
 <script>
 /* stand-alone app: work offline, and ask the phone to keep the data */
-if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{setInterval(()=>r.update().catch(()=>{}),3600000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')r.update().catch(()=>{})})}).catch(()=>{}));
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||document.getElementById('esUpd'))return;const b=document.createElement('button');b.id='esUpd';b.textContent='A new version of Everstep is ready · Tap to update';b.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:500;padding:14px 16px;border:0;border-radius:14px;background:#1E2433;color:#fff;font:600 15px system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3)';b.onclick=()=>location.reload();document.body.appendChild(b)})}
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let tShown=Date.now();const BUILD='22 Dec 06:43';
+  document.documentElement.dataset.build=BUILD;
+  const note=t=>{const b=document.createElement('div');b.id='esNote';b.textContent=t;b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top));z-index:2147483600;padding:10px 16px;border-radius:999px;background:#1E2433;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;transition:opacity .4s';document.body.appendChild(b);setTimeout(()=>{b.style.opacity='0';setTimeout(()=>b.remove(),500)},2600)};
+  try{if(localStorage.getItem('everstep.updated')){localStorage.removeItem('everstep.updated');addEventListener('load',()=>setTimeout(()=>note('Everstep updated · '+BUILD),400))}}catch(e){}
+  const busy=()=>{const a=document.activeElement;return a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.isContentEditable)};
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>{setInterval(()=>r.update().catch(()=>{}),3600000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tShown=Date.now();r.update().catch(()=>{})}})}).catch(()=>{}));
+  /* a new version took over: right after opening the app, switch to it quietly; while someone is typing, wait until the app is opened again */
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had)return;
+    const go=()=>{try{localStorage.setItem('everstep.updated','1')}catch(e){}location.reload()};
+    if(Date.now()-tShown<20000&&!busy())go();
+    else document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!busy())go()},{once:true})})}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 </script>
 </body>

@@ -9293,7 +9293,7 @@ try{refresh()}catch(e){}
 </script><!--/x-layer-->
 <script>
 /* stand-alone app: work offline, and ask the phone to keep the data */
-if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let tShown=Date.now();const BUILD='22 Dec 06:43';
+if('serviceWorker' in navigator){const had=!!navigator.serviceWorker.controller;let tShown=Date.now();const BUILD='22 Dec 06:47';
   document.documentElement.dataset.build=BUILD;
   const note=t=>{const b=document.createElement('div');b.id='esNote';b.textContent=t;b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top));z-index:2147483600;padding:10px 16px;border-radius:999px;background:#1E2433;color:#fff;font:600 14px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none;transition:opacity .4s';document.body.appendChild(b);setTimeout(()=>{b.style.opacity='0';setTimeout(()=>b.remove(),500)},2600)};
   try{if(localStorage.getItem('everstep.updated')){localStorage.removeItem('everstep.updated');addEventListener('load',()=>setTimeout(()=>note('Everstep updated · '+BUILD),400))}}catch(e){}
